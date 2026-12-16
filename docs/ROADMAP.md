@@ -13,7 +13,8 @@ La hoja de ruta expresa orden de investigación y desarrollo, no fechas ni prome
 
 ## Etapa 1 — Validación de plataforma
 
-- [ ] Seleccionar versión objetivo de Fedora.
+- [x] Seleccionar Fedora bootc como modelo de prototipado del sistema basado en imágenes.
+- [ ] Confirmar versión Fedora de lanzamiento al congelar la primera imagen estable.
 - [ ] Definir mecanismo de integración y actualización del fork de niri.
 - [ ] Empaquetar y ejecutar niri en una sesión de prueba.
 - [ ] Validar ventanas flotantes, workspaces, monitores y XWayland.
@@ -48,7 +49,9 @@ La hoja de ruta expresa orden de investigación y desarrollo, no fechas ni prome
 
 ## Etapa 5 — Distribución
 
-- [ ] Elegir estrategia de imagen y actualizaciones.
+- [x] Definir bootc como estrategia inicial de imagen y actualizaciones.
+- [ ] Construir una primera imagen Göll reproducible.
+- [ ] Definir firma, procedencia y registro de imágenes.
 - [ ] Construir imagen instalable.
 - [ ] Crear instalador y proceso de recuperación.
 - [ ] Añadir CI, pruebas automatizadas y análisis de seguridad.
