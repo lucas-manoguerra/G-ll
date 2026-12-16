@@ -199,3 +199,13 @@ Se añadió el crate independiente [goll-window-chrome](../../compositor/goll-wi
 Este crate **no está integrado en niri** y no demuestra todavía renderizado, interacción real, compatibilidad de protocolos ni comportamiento en una sesión Wayland. La minimización está representada solo como hit target geométrico; no debe activarse hasta implementar Dock y restauración.
 
 Un workflow de GitHub Actions ejecuta `cargo test --all-targets` para cambios del crate en `main`. El resultado de CI debe comprobarse antes de considerar validada esta primera iteración.
+
+## 9. Contrato de entrada y empaquetado del modelo
+
+La revisión de `src/layout/mod.rs` confirma que `HitType` solo representa `Input` y `Activate`. Además, `src/niri.rs::mapped_hit_data` busca una superficie cliente únicamente para `Input`. Por tanto, los controles SSD no deben modelarse como eventos del cliente ni como simples hits de activación.
+
+La integración de entrada deberá introducir un resultado semántico de Chrome y despacharlo dentro del compositor antes de construir el foco de superficie Wayland. El trabajo incluye revisar conjuntamente movimiento del puntero, botones, focus-follows-mouse, grabs, cursor y doble clic. El área libre de la barra inicia el movimiento con la lógica interna existente; los hitboxes de botones consumen el evento y no lo propagan al cliente.
+
+El crate `goll-window-chrome` vive en el repositorio Göll, fuera del árbol upstream fijado. Para reutilizarlo sin duplicar geometría, `prepare-source.sh` tendrá que copiar el crate al checkout temporal de niri antes de aplicar los parches locales. El parche Cargo utilizará esa ruta interna, de modo que el proceso sea reproducible en CI y no dependa de un fork ni de rutas absolutas locales.
+
+Este requisito de preparación debe resolverse antes de que un parche de Tile pueda compilar desde un checkout limpio. La serie local seguirá vacía hasta que el parche cubra geometría, renderizado y entrada de forma coherente.
