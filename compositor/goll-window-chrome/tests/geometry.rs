@@ -88,6 +88,7 @@ fn rejects_invalid_dimensions_and_scales() {
         Err(GeometryError::InvalidClientSize)
     );
     assert_eq!(Rect::new(0.0, 0.0, 10.0, 10.0).to_physical(0.0), Err(GeometryError::InvalidScale));
+    assert_eq!(Rect::new(0.0, 0.0, -1.0, 10.0).to_physical(1.0), Err(GeometryError::InvalidRect));
 }
 
 #[test]
@@ -98,4 +99,10 @@ fn rejects_windows_too_narrow_for_the_control_group() {
         WindowState::Normal,
     );
     assert_eq!(result, Err(GeometryError::ClientTooNarrow));
+    let no_title_room = WindowChromeGeometry::calculate(
+        Size::new(232.0, 300.0),
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    );
+    assert_eq!(no_title_room, Err(GeometryError::ClientTooNarrow));
 }
