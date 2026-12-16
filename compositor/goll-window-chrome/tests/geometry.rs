@@ -268,7 +268,6 @@ fn animated_client_offset_rejects_invalid_progress_and_scale() {
     );
 }
 
-
 #[test]
 fn client_constraints_expand_to_frame_and_preserve_unbounded_maximum() {
     let client = SizeConstraints {
