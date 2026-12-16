@@ -87,7 +87,11 @@ La implementación de SSD se realizará en el compositor. Una superficie layer-s
 
 ## Sistema base y actualizaciones
 
-La estrategia híbrida y la tecnología de actualización/imagen siguen pendientes de evaluación. Se compararán las alternativas compatibles con Fedora antes de seleccionar una.
+Göll adopta Fedora bootc para el prototipado del sistema basado en imágenes. La imagen OCI representará el sistema operativo completo y será la unidad de composición, validación y publicación. Fedora 45 es la base de prototipado a fecha de diciembre de 2026; la versión de lanzamiento se elegirá según el soporte vigente al congelar la primera versión estable.
+
+Las actualizaciones prepararán un nuevo despliegue para el siguiente arranque y deberán conservar una ruta de rollback. El rollback del sistema no sustituye las copias de seguridad de datos personales ni revierte automáticamente el estado persistente de /var. La estrategia de instalador, cifrado, firma, registro y recuperación avanzada sigue pendiente de validación.
+
+La decisión está registrada en [ADR 0006](decisions/0006-bootc-image-based-system.md) y desarrollada en [Arquitectura de distribución](../specifications/DISTRIBUTION.md).
 
 ## Restricciones
 
