@@ -224,3 +224,24 @@ Tests cover normal and maximized round-trips, finite and unbounded maxima,
 and fullscreen invariance. These helpers are still independent of niri's
 `Tile`; wiring them into niri requires changing the coupled sizing methods
 together and validating all their layout callers.
+
+
+### Mapping niri's size hints
+
+The adapter uses `Option<Size>` for maximum constraints. When wiring it into
+niri, translate each non-positive/unbounded maximum dimension according to the
+pinned `LayoutElement::max_size()` contract; do not blindly add SSD extents to
+the numeric zero sentinel. Preserve the unbounded state as `None`, convert
+finite axes independently, and map back only at the niri boundary.
+
+The existing `Tile::window_loc()` centers the client in the frame. With Göll
+SSD, the target origin is asymmetric: `(border_width, border_width +
+titlebar_height)`. It must be replaced as a single animated origin calculation,
+not by adjusting only the vertical center. Its consumers include buffer
+positioning, input-region hit testing, floating/scrolling layout hit testing,
+move-grab pointer offsets, and IPC's `window_offset_in_tile`. All must continue
+to agree on one client origin.
+
+This is why the first compositor patch remains blocked on a local build/test
+harness for the pinned niri source: changing the origin in one call site would
+silently desynchronize pointer and rendering coordinates.
