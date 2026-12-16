@@ -26,8 +26,8 @@ Göll Integration
 ├── Configuration
 └── System Services
 
-Wayland Compositor
-└── niri (upstream first; fork only if justified)
+Göll Compositor
+└── niri (fork propio, sincronizado con upstream)
 
 Fedora Linux
 ├── Kernel and drivers
@@ -39,21 +39,36 @@ Fedora Linux
 
 - Fedora como base inicial.
 - x86_64 como arquitectura inicial.
-- niri como compositor.
+- niri como base del compositor, mediante un fork mantenido por Göll.
 - Ventanas flotantes como comportamiento predeterminado.
 - Rust como lenguaje de los componentes propios.
 - GTK y Libadwaita excluidos.
-- Göll Window Chrome: SSD como objetivo, título centrado, botones a la izquierda y esquinas redondeadas.
+- Göll Window Chrome: SSD, título centrado, botones a la izquierda y esquinas redondeadas.
+
+## Fork de niri
+
+Göll mantendrá un fork propio de niri para implementar y controlar las modificaciones necesarias para su experiencia de escritorio, especialmente Göll Window Chrome y la decoración SSD.
+
+El fork deberá:
+
+- Mantener una relación clara con el repositorio upstream.
+- Seguir versiones y cambios de upstream de forma periódica.
+- Mantener el conjunto de parches propio tan pequeño como sea viable.
+- Documentar cada divergencia y su motivo.
+- Separar las modificaciones específicas de Göll de cambios generales que puedan proponerse upstream.
+- Incluir pruebas de regresión para las capacidades modificadas.
+
+La ubicación y el mecanismo de integración del fork en el repositorio principal (submódulo, subtree u otra estrategia) se decidirán antes de incorporar el código fuente de niri. No se copiará código upstream sin revisar previamente sus condiciones de licencia y distribución.
 
 ## Integración con niri
 
-Göll debe tratar niri como un componente upstream independiente al inicio. La integración con sus capacidades de IPC debe encapsularse en un adaptador para evitar acoplar todas las aplicaciones al protocolo específico del compositor.
+La integración específica de Göll debe encapsularse en un Compositor Bridge para evitar acoplar todas las aplicaciones al protocolo interno del compositor.
 
-La configuración de ventanas flotantes se gestionará mediante las opciones y reglas soportadas por la versión de niri empaquetada. niri conserva internamente su modelo de compositor; la experiencia flotante predeterminada no lo convierte en otro compositor.
+La configuración de ventanas flotantes se gestionará mediante las opciones y reglas soportadas por la versión de niri integrada. niri conserva internamente su modelo de compositor; la experiencia flotante predeterminada no lo convierte en otro compositor.
 
 ## Shell y superficies Wayland
 
-Guido es un candidato para el Shell, no una dependencia adoptada definitivamente. Antes de seleccionarlo se debe verificar compatibilidad, mantenimiento, accesibilidad, consumo y funcionamiento con la versión objetivo de niri.
+Guido es un candidato para el Shell, no una dependencia adoptada definitivamente. Antes de seleccionarlo se debe verificar compatibilidad, mantenimiento, accesibilidad, consumo y funcionamiento con la versión integrada de niri.
 
 Panel, Dock y otras superficies del Shell utilizarán protocolos Wayland apropiados, sujetos a pruebas de integración.
 
@@ -61,7 +76,7 @@ Panel, Dock y otras superficies del Shell utilizarán protocolos Wayland apropia
 
 La decoración SSD completa requiere más que dibujar bordes o esquinas redondeadas. Debe cubrir negociación de decoración, barra de título, controles, geometría, entrada, foco, maximización y compatibilidad con aplicaciones Wayland y XWayland.
 
-No se asume que niri upstream ofrezca hoy toda esa funcionalidad. La primera etapa será una prueba técnica. Solo si se demuestra que no puede lograrse mediante capacidades upstream o una extensión mantenible se propondrá un fork.
+La implementación de SSD se realizará en el compositor. Una superficie layer-shell independiente puede dibujar una barra visual, pero no debe etiquetarse como decoración SSD nativa ni asumirse que se comporta como parte de la ventana.
 
 ## Comunicación
 
