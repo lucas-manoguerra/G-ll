@@ -6,7 +6,7 @@ changes belong in `patches/` and must be listed in `patches/series`.
 Prepare a clean source tree with the pinned revision and ordered local patches:
 
 ```sh
-compositor/niri/prepare-source.sh /tmp/goll-niri-src
+bash compositor/niri/prepare-source.sh /tmp/goll-niri-src
 ```
 
 The script verifies the checked-out commit before applying patches. It refuses
