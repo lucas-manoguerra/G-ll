@@ -9,7 +9,6 @@ usage() {
 [[ $# -eq 1 ]] || usage
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-repo_dir="$(cd -- "$script_dir/../.." && pwd)"
 pin_file="$script_dir/upstream.toml"
 patch_dir="$script_dir/patches"
 destination="$1"
