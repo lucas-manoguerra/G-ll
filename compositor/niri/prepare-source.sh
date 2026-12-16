@@ -41,6 +41,16 @@ if [[ "$actual_commit" != "$upstream_commit" ]]; then
     exit 1
 fi
 
+# Keep the geometry model as a single source of truth in the Göll repository.
+# Local niri patches can depend on this copied crate without relying on an
+# absolute path or modifying the upstream repository.
+goll_chrome_source="$script_dir/../goll-window-chrome"
+if [[ ! -f "$goll_chrome_source/Cargo.toml" || ! -f "$goll_chrome_source/src/lib.rs" ]]; then
+    echo "Göll Window Chrome crate is missing or incomplete: $goll_chrome_source" >&2
+    exit 1
+fi
+cp -a "$goll_chrome_source" "$destination/goll-window-chrome"
+
 while IFS= read -r patch || [[ -n "$patch" ]]; do
     [[ -z "$patch" || "$patch" == \#* ]] && continue
     patch_path="$patch_dir/$patch"
