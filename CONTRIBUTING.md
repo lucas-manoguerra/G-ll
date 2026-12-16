@@ -1,31 +1,41 @@
 # Contribuir a Göll
 
-Gracias por tu interés en Göll. El proyecto está en una etapa temprana: antes de implementar funcionalidades, buscamos mantener una arquitectura clara y decisiones verificables.
+Gracias por tu interés en Göll. El proyecto está en una etapa temprana: buscamos construir una base funcional, verificable y mantenible antes de declarar terminado cualquier subsistema.
 
 ## Principios
 
-- Los componentes propios de Göll se desarrollan en Rust.
+- Los componentes propios de Göll se desarrollan principalmente en Rust.
 - No incorporar GTK ni Libadwaita como dependencias de interfaz.
 - Preferir protocolos y APIs estándar de Wayland.
-- Reutilizar proyectos upstream maduros cuando sea posible.
-- Evitar forks permanentes sin una necesidad técnica demostrada.
+- Mantener el fork de niri pequeño, documentado y sincronizado con upstream.
 - Documentar las decisiones de arquitectura mediante ADRs.
 - No presentar prototipos, objetivos o propuestas como funcionalidades terminadas.
+- Priorizar pruebas reproducibles, accesibilidad, seguridad y rendimiento medible.
 
-## Cambios
+## Flujo de trabajo
 
-1. Para cambios estructurales, abrir primero una discusión o issue.
-2. Mantener cada pull request enfocado en un objetivo.
-3. Incluir pruebas cuando el cambio afecte comportamiento.
-4. Documentar requisitos de compilación y ejecución.
-5. Indicar claramente limitaciones y compatibilidad conocida.
+- La rama `main` es la fuente de verdad y recibe directamente el desarrollo principal mantenido por el responsable del proyecto.
+- Los cambios se integran en `main` en unidades pequeñas, coherentes y verificables.
+- No se utilizarán ramas ni pull requests como requisito para el flujo ordinario del responsable del proyecto.
+- Las contribuciones externas deberán proponerse mediante pull requests para revisión antes de integrarse.
+- No realizar commits que dejen deliberadamente el repositorio en un estado roto o sin compilar cuando ya exista una ruta de compilación estable.
 
-## Estilo
+## Calidad
 
-- Seguir las convenciones estándar de Rust y ejecutar `cargo fmt`.
-- Resolver advertencias relevantes de Clippy.
-- Evitar dependencias sin mantenimiento o sin justificación.
-- No añadir binarios generados ni secretos al repositorio.
+Antes de integrar un cambio, ejecutar las validaciones disponibles para el subsistema afectado:
+
+- Formato y análisis estático.
+- Compilación en la configuración soportada.
+- Pruebas unitarias y de integración.
+- Pruebas manuales cuando intervengan compositor, sesión, entrada, gráficos o hardware.
+- Revisión de dependencias, licencias y consumo de recursos.
+- Actualización de documentación y criterios de aceptación.
+
+Resolver advertencias relevantes. No ocultar errores con supresiones globales ni introducir dependencias sin justificación.
+
+## Commits
+
+Usar mensajes breves y descriptivos, preferentemente con prefijos como `docs:`, `feat:`, `fix:`, `test:`, `build:` y `refactor:`.
 
 ## Licencia
 
