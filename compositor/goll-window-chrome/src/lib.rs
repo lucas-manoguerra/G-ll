@@ -33,7 +33,12 @@ pub struct Rect {
 
 impl Rect {
     pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Self {
-        Self { x, y, width, height }
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     pub fn contains(self, point: Point) -> bool {
@@ -300,12 +305,7 @@ impl WindowChromeGeometry {
             return Err(GeometryError::GeometryOverflow);
         }
         let frame = Rect::new(0.0, 0.0, frame_width, frame_height);
-        let titlebar = Rect::new(
-            border,
-            border,
-            client_size.width,
-            metrics.titlebar_height,
-        );
+        let titlebar = Rect::new(border, border, client_size.width, metrics.titlebar_height);
         let client = Rect::new(
             border,
             border + metrics.titlebar_height,
@@ -326,8 +326,18 @@ impl WindowChromeGeometry {
         let y = border + (metrics.titlebar_height - hit) / 2.0;
         let control_rects = [
             Some(Rect::new(metrics.horizontal_padding + border, y, hit, hit)),
-            Some(Rect::new(metrics.horizontal_padding + border + step, y, hit, hit)),
-            Some(Rect::new(metrics.horizontal_padding + border + 2.0 * step, y, hit, hit)),
+            Some(Rect::new(
+                metrics.horizontal_padding + border + step,
+                y,
+                hit,
+                hit,
+            )),
+            Some(Rect::new(
+                metrics.horizontal_padding + border + 2.0 * step,
+                y,
+                hit,
+                hit,
+            )),
         ];
 
         // Reserve equal safe margins on both sides so the title remains
