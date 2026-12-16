@@ -51,10 +51,19 @@ jobs:
         run: bash -n compositor/niri/prepare-source.sh
       - name: Prepare pinned niri source
         run: bash compositor/niri/prepare-source.sh "$RUNNER_TEMP/goll-niri-src"
+      - name: Apply staged Göll geometry adapter
+        run: |
+          git -C "$RUNNER_TEMP/goll-niri-src" apply --check \
+            "$GITHUB_WORKSPACE/compositor/niri/staging/0001-goll-geometry-adapter.patch"
+          git -C "$RUNNER_TEMP/goll-niri-src" apply \
+            "$GITHUB_WORKSPACE/compositor/niri/staging/0001-goll-geometry-adapter.patch"
       - name: Check Rust formatting
         run: cargo +stable fmt --manifest-path compositor/goll-window-chrome/Cargo.toml --all -- --check
       - name: Run geometry tests
         run: cargo +stable test --manifest-path compositor/goll-window-chrome/Cargo.toml --all-targets
+      - name: Test staged Göll geometry adapter
+        working-directory: ${{ runner.temp }}/goll-niri-src
+        run: cargo +stable test --locked -p niri layout::goll_chrome::tests
       - name: Check pinned niri compositor
         working-directory: ${{ runner.temp }}/goll-niri-src
         run: cargo +stable check --locked -p niri
