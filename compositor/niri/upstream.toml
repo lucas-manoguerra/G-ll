@@ -1,0 +1,16 @@
+# Pinned upstream source for Göll compositor integration.
+schema_version = 1
+
+[upstream]
+repository = "https://github.com/niri-wm/niri.git"
+tag = "v26.04"
+version = "26.04"
+commit = "8ed0da44d974c32c6877d2f4630c314da0717ecb"
+license = "GPL-3.0-or-later"
+tag_signature_verified = false
+commit_signature_verified = false
+
+[build]
+lockfile = "Cargo.lock"
+# Prefer the vendored dependency archive published with this niri release.
+# Do not update Cargo.lock or floating git dependencies independently of upstream.
