@@ -21,3 +21,19 @@ El proceso de construcción deberá verificar el commit antes de aplicar la seri
 ## Licencia
 
 Los parches que modifiquen niri forman parte de una obra derivada de un proyecto GPL-3.0-or-later. La distribución deberá conservar avisos y cumplir las obligaciones de código fuente aplicables.
+
+## Parche de preparación (aún no activo)
+
+El primer adaptador de geometría se conserva en
+[`staging/0001-goll-geometry-adapter.patch`](../staging/0001-goll-geometry-adapter.patch).
+
+Este parche conecta el crate geométrico compartido con los tipos de tamaño y
+estado de niri, e incorpora pruebas para ventanas normales, maximizadas,
+pantalla completa y máximos por eje sin límite. **No está incluido en
+`series`** y no cambia el comportamiento visible del compositor.
+
+Se valida por separado en CI y sobre el SHA upstream fijado. No debe moverse a
+`series` hasta que el siguiente parche integre `Tile` (tamaños, offsets,
+animaciones, renderizado y entrada) y la implementación completa supere sus
+pruebas. Mantenerlo fuera de la serie evita presentar un adaptador preparatorio
+como una decoración funcional.
