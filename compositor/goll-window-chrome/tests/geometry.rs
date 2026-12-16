@@ -106,3 +106,26 @@ fn rejects_windows_too_narrow_for_the_control_group() {
     );
     assert_eq!(no_title_room, Err(GeometryError::ClientTooNarrow));
 }
+
+
+#[test]
+fn rejects_geometry_arithmetic_overflow() {
+    let result = WindowChromeGeometry::calculate(
+        Size::new(f64::MAX, 100.0),
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    );
+    assert_eq!(result, Err(GeometryError::GeometryOverflow));
+}
+
+#[test]
+fn rejects_physical_coordinate_and_extent_overflow() {
+    assert_eq!(
+        Rect::new(1.0, 0.0, 1.0, 1.0).to_physical(f64::MAX),
+        Err(GeometryError::PhysicalOutOfRange)
+    );
+    assert_eq!(
+        Rect::new(i32::MAX as f64, 0.0, 2.0, 1.0).to_physical(1.0),
+        Err(GeometryError::PhysicalOutOfRange)
+    );
+}
