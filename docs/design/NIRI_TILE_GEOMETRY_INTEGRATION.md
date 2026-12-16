@@ -205,3 +205,22 @@ when entering or leaving fullscreen. It does not yet replace niri's
 progress and preserve niri's existing resize animation semantics. The new
 tests cover both endpoints, intermediate values, maximized SSD retention,
 fullscreen removal, and HiDPI rounding.
+
+
+## Client/frame size-constraint adapter
+
+The geometry crate now models minimum and optional maximum dimensions as
+`SizeConstraints`. It provides conversions in both directions:
+
+- `frame_constraints_for_client()` adds SSD extents to finite minimum and
+  maximum client sizes before layout allocation.
+- `client_constraints_for_frame()` removes those extents when converting
+  frame constraints back to client configure constraints.
+- An absent maximum remains absent (unbounded); it is never represented by
+  an invented large finite number.
+- Fullscreen conversions preserve dimensions exactly.
+
+Tests cover normal and maximized round-trips, finite and unbounded maxima,
+and fullscreen invariance. These helpers are still independent of niri's
+`Tile`; wiring them into niri requires changing the coupled sizing methods
+together and validating all their layout callers.
