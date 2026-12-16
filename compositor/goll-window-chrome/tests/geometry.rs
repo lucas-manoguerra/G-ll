@@ -111,8 +111,11 @@ fn rejects_windows_too_narrow_for_the_control_group() {
 #[test]
 fn rejects_geometry_arithmetic_overflow() {
     let result = WindowChromeGeometry::calculate(
-        Size::new(f64::MAX, 100.0),
-        WindowChromeMetrics::default(),
+        Size::new(1000.0, 100.0),
+        WindowChromeMetrics {
+            border_width: f64::MAX,
+            ..WindowChromeMetrics::default()
+        },
         WindowState::Normal,
     );
     assert_eq!(result, Err(GeometryError::GeometryOverflow));
