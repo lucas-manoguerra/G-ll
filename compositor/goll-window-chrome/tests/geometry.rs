@@ -214,3 +214,57 @@ fn rejects_frame_sizes_that_cannot_contain_client_and_chrome() {
         Err(GeometryError::InvalidClientSize)
     );
 }
+
+
+#[test]
+fn state_offsets_keep_ssd_for_maximized_and_remove_it_for_fullscreen() {
+    let metrics = WindowChromeMetrics::default();
+    let normal = WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Normal)
+        .unwrap();
+    let maximized =
+        WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Maximized).unwrap();
+    let fullscreen =
+        WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Fullscreen).unwrap();
+
+    assert_eq!(normal, Point { x: 1.0, y: 41.0 });
+    assert_eq!(maximized, normal);
+    assert_eq!(fullscreen, Point { x: 0.0, y: 0.0 });
+}
+
+#[test]
+fn animated_client_offset_interpolates_and_rounds_at_output_scale() {
+    let from = Point { x: 1.0, y: 41.0 };
+    let to = Point { x: 0.0, y: 0.0 };
+
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, 0.0, 1.25).unwrap(),
+        from
+    );
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, 1.0, 1.25).unwrap(),
+        to
+    );
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, 0.5, 2.0).unwrap(),
+        Point { x: 0.5, y: 20.5 }
+    );
+}
+
+#[test]
+fn animated_client_offset_rejects_invalid_progress_and_scale() {
+    let from = Point { x: 1.0, y: 41.0 };
+    let to = Point { x: 0.0, y: 0.0 };
+
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, f64::NAN, 1.0),
+        Err(GeometryError::InvalidProgress)
+    );
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, 1.1, 1.0),
+        Err(GeometryError::InvalidProgress)
+    );
+    assert_eq!(
+        WindowChromeGeometry::interpolate_client_offset(from, to, 0.5, 0.0),
+        Err(GeometryError::InvalidScale)
+    );
+}
