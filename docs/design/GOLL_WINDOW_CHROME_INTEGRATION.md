@@ -150,6 +150,24 @@ La revisión upstream declara dependencias `pango` y `pangocairo`, pero esto no 
 
 Antes de escoger la ruta de texto hay que verificar si las dependencias de texto existentes pueden renderizar a una textura compatible con el renderer de niri sin introducir GTK. Si no, evaluar una biblioteca de texto Rust independiente y medir su coste. No incorporar una segunda pila tipográfica hasta demostrar que la existente no sirve.
 
+## 5.1 Ruta de texto y textura ya verificada en niri
+
+La inspección de niri v26.04 confirma que no hace falta incorporar GTK ni otra pila tipográfica para el primer prototipo:
+
+- `pangocairo` y `pango` ya se utilizan en `src/ui/hotkey_overlay.rs`, `src/ui/mru.rs`, `src/ui/screenshot_ui.rs`, `src/ui/exit_confirm_dialog.rs` y `src/ui/config_error_notification.rs`.
+- `hotkey_overlay.rs` rasteriza texto y fondos con Cairo `ImageSurface` en formato ARGB32.
+- El resultado se importa a una textura mediante `TextureBuffer::from_memory` con `Fourcc::Argb8888` y se representa con `TextureRenderElement<GlesTexture>`.
+- Esta ruta ya usa el renderer GLES de niri y no depende de GTK/Libadwaita.
+
+Por tanto, el prototipo de Chrome debe reutilizar PangoCairo + Cairo + `TextureBuffer`. El trabajo pendiente es encapsular la rasterización y la caché por ventana/estado (título, foco, escala y tema), e integrar el elemento de textura en `TileRenderElement`. No rasterizar texto en cada frame. Debe revisarse el ciclo de vida de la textura cuando cambien título, escala, renderer o estado visual.
+
+## 5.2 Consecuencias para el renderer de Chrome
+
+- Fondo, borde y controles pueden dibujarse en la misma superficie Cairo del título, o dividirse si el daño parcial y las transiciones requieren capas independientes.
+- El texto debe centrarse sobre el ancho total del frame y recortarse al área segura entre márgenes simétricos; no centrarlo en el espacio restante a la derecha de los botones.
+- La textura debe respetar la escala fraccionaria de salida y los límites físicos calculados por `WindowChromeGeometry`.
+- La superficie cliente conserva su propio render y clipping. La textura de Chrome no debe modificar el buffer, input region ni tamaño solicitado por la aplicación.
+
 ## 6. Primer prototipo estático
 
 Alcance:
