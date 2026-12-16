@@ -1,6 +1,6 @@
 use goll_window_chrome::{
-    GeometryError, HitTarget, Point, Rect, Size, WindowChromeGeometry,
-    WindowChromeMetrics, WindowControl, WindowState,
+    GeometryError, HitTarget, Point, Rect, Size, WindowChromeGeometry, WindowChromeMetrics,
+    WindowControl, WindowState,
 };
 
 fn geometry(width: f64, height: f64, state: WindowState) -> WindowChromeGeometry {
@@ -37,13 +37,22 @@ fn controls_are_separate_and_take_priority_over_drag() {
         assert!(pair[0].x + pair[0].width <= pair[1].x);
     }
     let drag = g.drag_rect.unwrap();
-    assert!(drag.contains(Point { x: controls[0].x + 2.0, y: controls[0].y + 2.0 }));
+    assert!(drag.contains(Point {
+        x: controls[0].x + 2.0,
+        y: controls[0].y + 2.0
+    }));
     assert_eq!(
-        g.hit_test(Point { x: controls[0].x + 2.0, y: controls[0].y + 2.0 }),
+        g.hit_test(Point {
+            x: controls[0].x + 2.0,
+            y: controls[0].y + 2.0
+        }),
         HitTarget::Control(WindowControl::Close)
     );
     assert_eq!(
-        g.hit_test(Point { x: controls[2].x + controls[2].width + 12.0, y: drag.y + 2.0 }),
+        g.hit_test(Point {
+            x: controls[2].x + controls[2].width + 12.0,
+            y: drag.y + 2.0
+        }),
         HitTarget::Drag
     );
 }
@@ -72,8 +81,14 @@ fn physical_edges_are_rounded_once_at_common_hidpi_scales() {
         let physical = rect.to_physical(scale).unwrap();
         assert_eq!(physical.x, (1.0 * scale).round() as i32);
         assert_eq!(physical.y, (2.0 * scale).round() as i32);
-        assert_eq!(physical.width, (41.0 * scale).round() as u32 - physical.x as u32);
-        assert_eq!(physical.height, (22.0 * scale).round() as u32 - physical.y as u32);
+        assert_eq!(
+            physical.width,
+            (41.0 * scale).round() as u32 - physical.x as u32
+        );
+        assert_eq!(
+            physical.height,
+            (22.0 * scale).round() as u32 - physical.y as u32
+        );
     }
 }
 
@@ -87,8 +102,14 @@ fn rejects_invalid_dimensions_and_scales() {
         ),
         Err(GeometryError::InvalidClientSize)
     );
-    assert_eq!(Rect::new(0.0, 0.0, 10.0, 10.0).to_physical(0.0), Err(GeometryError::InvalidScale));
-    assert_eq!(Rect::new(0.0, 0.0, -1.0, 10.0).to_physical(1.0), Err(GeometryError::InvalidRect));
+    assert_eq!(
+        Rect::new(0.0, 0.0, 10.0, 10.0).to_physical(0.0),
+        Err(GeometryError::InvalidScale)
+    );
+    assert_eq!(
+        Rect::new(0.0, 0.0, -1.0, 10.0).to_physical(1.0),
+        Err(GeometryError::InvalidRect)
+    );
 }
 
 #[test]
@@ -106,7 +127,6 @@ fn rejects_windows_too_narrow_for_the_control_group() {
     );
     assert_eq!(no_title_room, Err(GeometryError::ClientTooNarrow));
 }
-
 
 #[test]
 fn rejects_geometry_arithmetic_overflow() {
@@ -142,8 +162,7 @@ fn tile_and_client_sizes_round_trip_for_normal_and_maximized_windows() {
     for state in [WindowState::Normal, WindowState::Maximized] {
         let frame = WindowChromeGeometry::frame_size_for_client(client, metrics, state).unwrap();
         assert_eq!(frame, Size::new(802.0, 642.0));
-        let restored =
-            WindowChromeGeometry::client_size_for_frame(frame, metrics, state).unwrap();
+        let restored = WindowChromeGeometry::client_size_for_frame(frame, metrics, state).unwrap();
         assert_eq!(restored, client);
     }
 }
