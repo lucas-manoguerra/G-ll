@@ -186,3 +186,22 @@ enablement flag is not acceptable because those concepts have different
 lifecycles and sizing-mode behavior.
 
 This review is source analysis only. No niri source file has been patched yet.
+
+
+## Animated client-origin adapter implemented
+
+The pure geometry crate now exposes:
+
+- `client_offset_for_state(metrics, state)`: normal and maximized windows
+  reserve the SSD origin `(border, border + titlebar)`; fullscreen uses
+  `(0, 0)`.
+- `interpolate_client_offset(from, to, progress, scale)`: interpolates
+  between the two origins and rounds the resulting logical position once to
+  the output's physical-pixel grid. Invalid progress and scales are rejected.
+
+This models the discontinuity that the compositor integration must handle
+when entering or leaving fullscreen. It does not yet replace niri's
+`Tile::window_loc()`: the compositor must feed it the actual transition
+progress and preserve niri's existing resize animation semantics. The new
+tests cover both endpoints, intermediate values, maximized SSD retention,
+fullscreen removal, and HiDPI rounding.
