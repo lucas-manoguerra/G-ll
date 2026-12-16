@@ -202,6 +202,7 @@ pub enum GeometryError {
     PhysicalOutOfRange,
     GeometryOverflow,
     ClientTooNarrow,
+    InvalidProgress,
 }
 
 impl fmt::Display for GeometryError {
@@ -259,6 +260,57 @@ impl WindowChromeGeometry {
         // to keep the three titlebar controls and title safe area distinct.
         Self::calculate(Size::new(width, height), metrics, state)?;
         Ok(Size::new(width, height))
+    }
+
+    /// Target client origin inside a frame for a stable window state.
+    ///
+    /// Fullscreen removes all SSD extents. Normal and maximized windows keep
+    /// the same client origin because both use compositor-owned decorations.
+    pub fn client_offset_for_state(
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Point, GeometryError> {
+        if state == WindowState::Fullscreen {
+            return Ok(Point { x: 0.0, y: 0.0 });
+        }
+        metrics.validate()?;
+        Ok(Point {
+            x: metrics.border_width,
+            y: metrics.border_width + metrics.titlebar_height,
+        })
+    }
+
+    /// Interpolate a client origin during a state transition and round it once
+    /// to the output's physical pixel grid.
+    ///
+    /// The caller supplies the animation progress from niri. Values outside
+    /// [0, 1] are rejected rather than silently producing an invalid offset.
+    pub fn interpolate_client_offset(
+        from: Point,
+        to: Point,
+        progress: f64,
+        scale: f64,
+    ) -> Result<Point, GeometryError> {
+        if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
+            return Err(GeometryError::InvalidProgress);
+        }
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(GeometryError::InvalidScale);
+        }
+        if [from.x, from.y, to.x, to.y]
+            .iter()
+            .any(|value| !value.is_finite())
+        {
+            return Err(GeometryError::InvalidRect);
+        }
+        let x = from.x + (to.x - from.x) * progress;
+        let y = from.y + (to.y - from.y) * progress;
+        let x = (x * scale).round() / scale;
+        let y = (y * scale).round() / scale;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
+        Ok(Point { x, y })
     }
 
     /// Client surface origin relative to the outer tile's top-left corner.
