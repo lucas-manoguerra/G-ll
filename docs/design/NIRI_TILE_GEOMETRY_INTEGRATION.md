@@ -242,9 +242,10 @@ positioning, input-region hit testing, floating/scrolling layout hit testing,
 move-grab pointer offsets, and IPC's `window_offset_in_tile`. All must continue
 to agree on one client origin.
 
-This is why the first compositor patch remains blocked on a local build/test
-harness for the pinned niri source: changing the origin in one call site would
-silently desynchronize pointer and rendering coordinates.
+The first compositor patch must update all these consumers together; changing
+the origin in one call site would silently desynchronize pointer and rendering
+coordinates. A local WSL2 build harness is now available, and the unmodified
+pinned niri package passes `cargo check --locked -p niri`.
 
 
 ## Source audit: size-hint and pointer-coordinate contracts
@@ -282,10 +283,10 @@ requires tracing those dispatch sites and all `HitType` transformations,
 not just extending the enum. Minimize remains unavailable until Göll has a
 Dock/state-restoration contract.
 
-This additional audit is source inspection against the pinned commit only.
-It does not establish a successful niri build, runtime rendering, or pointer
-interaction. The local checkout/build harness remains a prerequisite for the
-first compositor patch.
+This additional audit is source inspection against the pinned commit. The
+unmodified upstream package now compiles locally with `cargo check --locked
+-p niri`; the same baseline check is being added to CI. This does not establish
+Göll-integrated compilation, runtime rendering, or pointer interaction.
 
 ## Constraint-adapter regression fixes
 
@@ -305,3 +306,25 @@ Regression coverage exercises zero and negative unbounded sentinels, mixed
 bounded/unbounded axes, round-trip conversion, and small minimum client sizes.
 The local crate suite passes 23 tests. These fixes are still in the standalone
 geometry adapter; they have not yet been wired into niri's Tile.
+
+## SSD eligibility and independent chrome metrics
+
+The pinned `LayoutElement::has_ssd()` contract is based on the committed
+xdg-decoration mode (ServerSide), with a KDE server-decoration fallback when
+xdg-decoration is absent. It is therefore a useful compatibility gate for the
+first Göll SSD prototype: do not draw Göll chrome around clients that explicitly
+selected client-side decorations.
+
+This protocol state is not itself a Göll decoration implementation. The
+compositor must still render the titlebar, controls and frame. Likewise,
+`effective_border_width()` is tied to niri's existing normal-mode border and
+must not be reused as the Göll chrome enablement or metrics source. Göll's
+titlebar height and frame border are independent of focus-ring visibility and
+must remain present for maximized SSD windows while disappearing for
+fullscreen.
+
+The pinned `Tile::has_ssd()` behavior was verified in
+`src/window/mapped.rs`: ServerSide is true, ClientSide is false, and the
+KDE decoration state is consulted only when xdg-decoration mode is absent.
+The first implementation should preserve this compatibility boundary and
+keep the existing focus ring as a separate visual layer.
