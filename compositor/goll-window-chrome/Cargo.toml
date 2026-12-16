@@ -1,0 +1,11 @@
+[package]
+name = "goll-window-chrome"
+version = "0.1.0"
+edition = "2021"
+description = "Pure geometry model for Göll server-side window decorations"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
