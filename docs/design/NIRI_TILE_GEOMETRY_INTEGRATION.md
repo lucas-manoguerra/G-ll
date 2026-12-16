@@ -245,3 +245,44 @@ to agree on one client origin.
 This is why the first compositor patch remains blocked on a local build/test
 harness for the pinned niri source: changing the origin in one call site would
 silently desynchronize pointer and rendering coordinates.
+
+
+## Source audit: size-hint and pointer-coordinate contracts
+
+The pinned revision's `LayoutElement::max_size()` returns Wayland's
+`max_size` dimensions after applying window rules. The layout helpers treat a
+non-positive maximum dimension as unbounded (the `ensure_min_max_size_maybe_zero`
+contract), and niri's floating and workspace allocation paths consume those
+values directly. The Tile adapter must therefore convert width and height
+independently: add SSD extents only to positive finite maxima, and preserve
+zero/unbounded axes unchanged. Minimum dimensions remain finite and receive
+the corresponding frame extents.
+
+The client origin is not merely a rendering detail. The pinned source uses
+`window_loc()` in at least these paths:
+
+- `Tile::buf_loc()` and `Tile::is_in_input_region()`;
+- `Tile::ipc_layout_template()` (`window_offset_in_tile`);
+- `InteractiveMoveData::tile_render_location()`, which preserves the
+  pointer's relative position inside the client while moving a tile;
+- floating popup target geometry;
+- workspace and scrolling hit testing through `Tile::hit()` and
+  `HitType::hit_tile()`.
+
+Consequently, the compositor must expose one authoritative animated client
+origin and keep all these consumers on it. A separate render-only titlebar
+offset is not safe. Chrome hit targets must be resolved before generic tile
+activation, while client input must continue to use the client-relative
+coordinates produced by that same origin.
+
+The pinned `Tile::hit()` currently returns only client `Input` or generic
+tile `Activate`. The current `HitType` also flows through exhaustive pointer
+dispatch in `src/niri.rs`; adding close, maximize, and titlebar-drag targets
+requires tracing those dispatch sites and all `HitType` transformations,
+not just extending the enum. Minimize remains unavailable until Göll has a
+Dock/state-restoration contract.
+
+This additional audit is source inspection against the pinned commit only.
+It does not establish a successful niri build, runtime rendering, or pointer
+interaction. The local checkout/build harness remains a prerequisite for the
+first compositor patch.
