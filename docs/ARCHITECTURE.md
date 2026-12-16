@@ -67,6 +67,9 @@ Panel, Dock y otras superficies del Shell utilizarán protocolos Wayland apropia
 
 ## Göll Window Chrome y SSD
 
+La interfaz de integración y el primer prototipo están definidos en [Diseño de integración de Göll Window Chrome](design/GOLL_WINDOW_CHROME_INTEGRATION.md). Este diseño es conceptual; no representa código ya implementado.
+
+
 La decoración SSD completa requiere más que dibujar bordes o esquinas redondeadas. Debe cubrir negociación de decoración, barra de título, controles, geometría, entrada, foco, maximización y compatibilidad con aplicaciones Wayland y XWayland.
 
 La implementación de SSD se realizará en el compositor. Una superficie layer-shell independiente puede dibujar una barra visual, pero no debe etiquetarse como decoración SSD nativa ni asumirse que se comporta como parte de la ventana.
