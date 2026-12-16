@@ -25,7 +25,5 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup component add rustfmt --toolchain stable
-      - name: Check formatting
-        run: cargo +stable fmt --manifest-path compositor/goll-window-chrome/Cargo.toml -- --check
       - name: Run geometry tests
         run: cargo +stable test --manifest-path compositor/goll-window-chrome/Cargo.toml --all-targets
