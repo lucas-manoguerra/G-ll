@@ -75,6 +75,10 @@ impl Rect {
             || left > i32_max
             || top < i32_min
             || top > i32_max
+            || right < i32_min
+            || right > i32_max
+            || bottom < i32_min
+            || bottom > i32_max
             || physical_width < 0.0
             || physical_width > u32_max
             || physical_height < 0.0
