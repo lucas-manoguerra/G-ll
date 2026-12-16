@@ -9,7 +9,7 @@ El proyecto prioriza una identidad visual propia, ventanas flotantes, software p
 ## Objetivos
 
 - Construir una experiencia de escritorio propia sobre tecnologías Linux maduras.
-- Utilizar [niri](https://github.com/YaLTeR/niri) como compositor Wayland.
+- Utilizar niri como base del compositor Wayland mediante un fork de Göll pequeño y sincronizado con upstream.
 - Ofrecer ventanas flotantes como comportamiento predeterminado.
 - Desarrollar los componentes propios de Göll en Rust.
 - Diseñar una interfaz visual unificada y libre de dependencias GTK/Libadwaita.
@@ -18,10 +18,10 @@ El proyecto prioriza una identidad visual propia, ventanas flotantes, software p
 ## Arquitectura inicial
 
 - **Base:** Fedora Linux (estrategia de imagen y actualización por definir).
-- **Compositor:** niri, integrado inicialmente desde upstream.
-- **Shell:** implementación propia; Guido está en evaluación como tecnología candidata.
-- **Ventanas:** flotantes por defecto mediante las reglas de niri.
-- **Decoración:** objetivo de decoración SSD propia, centrada en Göll Window Chrome. Requiere investigación y una prueba técnica antes de decidir el alcance de un fork de niri.
+- **Compositor:** fork propio de niri, manteniendo un conjunto reducido de cambios y seguimiento de upstream.
+- **Shell:** implementación propia; Guido sigue en evaluación como tecnología candidata.
+- **Ventanas:** flotantes por defecto mediante las capacidades y configuración de niri.
+- **Decoración:** Göll Window Chrome, con SSD gestionada por el compositor, título centrado, controles a la izquierda y esquinas redondeadas.
 - **Lenguaje de los componentes propios:** Rust.
 - **Toolkit GTK/Libadwaita:** excluidos.
 
@@ -30,12 +30,17 @@ El proyecto prioriza una identidad visual propia, ventanas flotantes, software p
 - [Visión del proyecto](docs/VISION.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Hoja de ruta](docs/ROADMAP.md)
+- [Guía de desarrollo](docs/DEVELOPMENT.md)
 - [Contribución](CONTRIBUTING.md)
 - [Decisiones de arquitectura](docs/decisions/)
 
 ## Estado actual
 
 El repositorio se encuentra en fase inicial. No hay todavía una sesión Göll funcional ni componentes de escritorio implementados. La documentación registra las decisiones tomadas y distingue los objetivos de las capacidades ya verificadas.
+
+## Desarrollo
+
+La rama `main` es la rama canónica y recibe directamente los cambios del desarrollo principal del proyecto. Consulta [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) para el flujo de trabajo, validaciones y criterios de calidad.
 
 ## Participar
 
