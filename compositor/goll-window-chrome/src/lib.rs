@@ -351,8 +351,16 @@ impl WindowChromeGeometry {
         metrics.validate()?;
         let horizontal = 2.0 * metrics.border_width;
         let vertical = metrics.titlebar_height + horizontal;
-        let width = if max.width > 0.0 { max.width + horizontal } else { max.width };
-        let height = if max.height > 0.0 { max.height + vertical } else { max.height };
+        let width = if max.width > 0.0 {
+            max.width + horizontal
+        } else {
+            max.width
+        };
+        let height = if max.height > 0.0 {
+            max.height + vertical
+        } else {
+            max.height
+        };
         if !width.is_finite() || !height.is_finite() {
             return Err(GeometryError::GeometryOverflow);
         }
@@ -370,9 +378,18 @@ impl WindowChromeGeometry {
         metrics.validate()?;
         let horizontal = 2.0 * metrics.border_width;
         let vertical = metrics.titlebar_height + horizontal;
-        let width = if max.width > 0.0 { max.width - horizontal } else { max.width };
-        let height = if max.height > 0.0 { max.height - vertical } else { max.height };
-        if !width.is_finite() || !height.is_finite()
+        let width = if max.width > 0.0 {
+            max.width - horizontal
+        } else {
+            max.width
+        };
+        let height = if max.height > 0.0 {
+            max.height - vertical
+        } else {
+            max.height
+        };
+        if !width.is_finite()
+            || !height.is_finite()
             || (max.width > 0.0 && width <= 0.0)
             || (max.height > 0.0 && height <= 0.0)
         {
