@@ -107,3 +107,28 @@ In `Tile::render_inner()`:
 
 No patch should be added to `compositor/niri/patches/series` until the adapter,
 Tile changes and tests compile against the pinned checkout.
+
+
+## GTK-free title text rendering route
+
+The pinned niri revision already uses Pango + Pangocairo + Cairo for compositor
+UI surfaces. In particular, `src/ui/exit_confirm_dialog.rs`:
+
+- creates a Cairo `ImageSurface`;
+- builds a Pango layout through `pangocairo::functions::create_layout`;
+- draws text with `pangocairo::functions::show_layout`;
+- copies the Cairo image into niri's `MemoryBuffer`;
+- uploads it through `TextureBuffer::from_memory_buffer` and displays it as a
+  `TextureRenderElement`.
+
+The same GTK-free pattern appears in the pinned revision's config error
+notification, hotkey overlay, MRU and screenshot UI. Its `Cargo.toml`
+declares `pango` and `pangocairo`, with no GTK dependency. This is a strong
+existing implementation path for Göll title text; it avoids adding another
+font/rendering stack or using GTK/Libadwaita.
+
+The titlebar prototype should therefore render a cached Cairo/Pango buffer at
+the output scale, then compose it with compositor-owned background and control
+render elements. This still needs a focused implementation and tests for
+font availability, UTF-8 titles, long-title ellipsizing, HiDPI cache invalidation,
+and damage updates when the title or active state changes.
