@@ -15,7 +15,7 @@ La hoja de ruta expresa orden de investigación y desarrollo, no fechas ni prome
 
 - [x] Seleccionar Fedora bootc como modelo de prototipado del sistema basado en imágenes.
 - [ ] Confirmar versión Fedora de lanzamiento al congelar la primera imagen estable.
-- [ ] Definir mecanismo de integración y actualización del fork de niri.
+- [x] Definir integración de niri upstream con commit fijado y parches locales.
 - [ ] Empaquetar y ejecutar niri en una sesión de prueba.
 - [ ] Validar ventanas flotantes, workspaces, monitores y XWayland.
 - [ ] Probar IPC y modelo de eventos de niri.
@@ -32,7 +32,7 @@ La hoja de ruta expresa orden de investigación y desarrollo, no fechas ni prome
 
 ## Etapa 3 — Göll Window Chrome
 
-- [ ] Integrar el fork de niri en el flujo de desarrollo.
+- [ ] Integrar niri upstream fijado y preparar el flujo reproducible de parches.
 - [ ] Prototipar y validar decoración SSD real.
 - [ ] Validar xdg-decoration y compatibilidad de aplicaciones.
 - [ ] Implementar barra, título centrado y controles a la izquierda.
