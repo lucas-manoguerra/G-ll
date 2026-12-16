@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "compositor/goll-window-chrome/**"
+      - "compositor/niri/**"
       - ".github/workflows/window-chrome.yml"
 
 jobs:
@@ -25,5 +26,7 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup component add rustfmt --toolchain stable
+      - name: Validate niri preparation script
+        run: bash -n compositor/niri/prepare-source.sh
       - name: Run geometry tests
         run: cargo +stable test --manifest-path compositor/goll-window-chrome/Cargo.toml --all-targets
