@@ -183,3 +183,19 @@ El primer cambio de código debe ser un parche pequeño que introduzca el modelo
 - fullscreen y maximizada.
 
 Después de esas pruebas se implementará el renderizado estático. Si los cambios necesarios atraviesan demasiadas abstracciones internas, se detendrá el trabajo y se reevaluará la estrategia de mantener parches locales frente a una contribución upstream.
+
+
+## 8. Estado del primer modelo geométrico
+
+Se añadió el crate independiente [goll-window-chrome](../../compositor/goll-window-chrome/), con geometría lógica pura y sin dependencias externas. Incluye:
+
+- cálculo de frame exterior y rectángulo cliente conservando el tamaño cliente;
+- barra y área de título centrada con margen seguro simétrico;
+- hitboxes de cerrar, minimizar y maximizar/restaurar;
+- hit-test con prioridad de controles sobre arrastre;
+- fullscreen sin decoración y geometría SSD para normal/maximizada;
+- conversión a píxeles físicos redondeando los bordes.
+
+Este crate **no está integrado en niri** y no demuestra todavía renderizado, interacción real, compatibilidad de protocolos ni comportamiento en una sesión Wayland. La minimización está representada solo como hit target geométrico; no debe activarse hasta implementar Dock y restauración.
+
+Un workflow de GitHub Actions ejecuta `cargo test --all-targets` para cambios del crate en `main`. El resultado de CI debe comprobarse antes de considerar validada esta primera iteración.
