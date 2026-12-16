@@ -10,9 +10,6 @@ on:
 jobs:
   geometry:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: compositor/goll-window-chrome
     steps:
       - name: Download main source archive
         env:
@@ -29,6 +26,6 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup component add rustfmt --toolchain stable
       - name: Check formatting
-        run: cargo +stable fmt --all -- --check
+        run: cargo +stable fmt --manifest-path compositor/goll-window-chrome/Cargo.toml -- --check
       - name: Run geometry tests
-        run: cargo +stable test --all-targets
+        run: cargo +stable test --manifest-path compositor/goll-window-chrome/Cargo.toml --all-targets
