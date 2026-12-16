@@ -1,0 +1,288 @@
+//! Pure logical geometry for Göll server-side window decorations.
+//!
+//! This crate deliberately has no compositor, Wayland, rendering, or toolkit
+//! dependencies. Coordinates and metrics are expressed in logical units.
+
+use std::fmt;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Size {
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Size {
+    pub const fn new(width: f64, height: f64) -> Self {
+        Self { width, height }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Rect {
+    pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Self {
+        Self { x, y, width, height }
+    }
+
+    pub fn contains(self, point: Point) -> bool {
+        point.x >= self.x
+            && point.y >= self.y
+            && point.x < self.x + self.width
+            && point.y < self.y + self.height
+    }
+
+    /// Scale and round both edges, then derive the physical extent.
+    /// Rounding edges once avoids accumulating width/position discrepancies.
+    pub fn to_physical(self, scale: f64) -> Result<PhysicalRect, GeometryError> {
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(GeometryError::InvalidScale);
+        }
+        let left = (self.x * scale).round();
+        let top = (self.y * scale).round();
+        let right = ((self.x + self.width) * scale).round();
+        let bottom = ((self.y + self.height) * scale).round();
+        Ok(PhysicalRect {
+            x: left as i32,
+            y: top as i32,
+            width: (right - left) as u32,
+            height: (bottom - top) as u32,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhysicalRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowChromeMetrics {
+    pub titlebar_height: f64,
+    pub corner_radius: f64,
+    pub border_width: f64,
+    pub control_diameter: f64,
+    pub control_hit_size: f64,
+    pub control_gap: f64,
+    pub horizontal_padding: f64,
+}
+
+impl Default for WindowChromeMetrics {
+    fn default() -> Self {
+        Self {
+            titlebar_height: 40.0,
+            corner_radius: 12.0,
+            border_width: 1.0,
+            control_diameter: 12.0,
+            control_hit_size: 28.0,
+            control_gap: 8.0,
+            horizontal_padding: 16.0,
+        }
+    }
+}
+
+impl WindowChromeMetrics {
+    fn validate(self) -> Result<(), GeometryError> {
+        let values = [
+            self.titlebar_height,
+            self.corner_radius,
+            self.border_width,
+            self.control_diameter,
+            self.control_hit_size,
+            self.control_gap,
+            self.horizontal_padding,
+        ];
+        if values.iter().any(|v| !v.is_finite() || *v < 0.0) {
+            return Err(GeometryError::InvalidMetrics);
+        }
+        if self.titlebar_height <= 0.0
+            || self.control_hit_size <= 0.0
+            || self.control_diameter > self.control_hit_size
+        {
+            return Err(GeometryError::InvalidMetrics);
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowState {
+    Normal,
+    Maximized,
+    Fullscreen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowControl {
+    Close,
+    Minimize,
+    ToggleMaximize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitTarget {
+    Control(WindowControl),
+    Drag,
+    Client,
+    Frame,
+    Outside,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowChromeGeometry {
+    pub state: WindowState,
+    pub frame_rect: Rect,
+    pub client_rect: Rect,
+    pub titlebar_rect: Option<Rect>,
+    pub title_rect: Option<Rect>,
+    pub control_rects: [Option<Rect>; 3],
+    pub drag_rect: Option<Rect>,
+    pub frame_size: Size,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GeometryError {
+    InvalidClientSize,
+    InvalidMetrics,
+    InvalidScale,
+    ClientTooNarrow,
+}
+
+impl fmt::Display for GeometryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+
+impl std::error::Error for GeometryError {}
+
+impl WindowChromeGeometry {
+    pub fn calculate(
+        client_size: Size,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Self, GeometryError> {
+        if !client_size.width.is_finite()
+            || !client_size.height.is_finite()
+            || client_size.width <= 0.0
+            || client_size.height <= 0.0
+        {
+            return Err(GeometryError::InvalidClientSize);
+        }
+
+        if state == WindowState::Fullscreen {
+            let frame = Rect::new(0.0, 0.0, client_size.width, client_size.height);
+            return Ok(Self {
+                state,
+                frame_rect: frame,
+                client_rect: frame,
+                titlebar_rect: None,
+                title_rect: None,
+                control_rects: [None; 3],
+                drag_rect: None,
+                frame_size: client_size,
+            });
+        }
+
+        metrics.validate()?;
+
+        let border = metrics.border_width;
+        let frame_width = client_size.width + 2.0 * border;
+        let frame_height = client_size.height + metrics.titlebar_height + 2.0 * border;
+        let frame = Rect::new(0.0, 0.0, frame_width, frame_height);
+        let titlebar = Rect::new(
+            border,
+            border,
+            client_size.width,
+            metrics.titlebar_height,
+        );
+        let client = Rect::new(
+            border,
+            border + metrics.titlebar_height,
+            client_size.width,
+            client_size.height,
+        );
+
+        let hit = metrics.control_hit_size;
+        let step = hit + metrics.control_gap;
+        let controls_end = metrics.horizontal_padding + 3.0 * hit + 2.0 * metrics.control_gap;
+        if client_size.width < controls_end + metrics.horizontal_padding {
+            return Err(GeometryError::ClientTooNarrow);
+        }
+
+        let y = border + (metrics.titlebar_height - hit) / 2.0;
+        let control_rects = [
+            Some(Rect::new(metrics.horizontal_padding + border, y, hit, hit)),
+            Some(Rect::new(metrics.horizontal_padding + border + step, y, hit, hit)),
+            Some(Rect::new(metrics.horizontal_padding + border + 2.0 * step, y, hit, hit)),
+        ];
+
+        // Reserve equal safe margins on both sides so the title remains
+        // geometrically centered even though controls occupy the left side.
+        let safe_side = controls_end + border;
+        let title_width = (frame_width - 2.0 * safe_side).max(0.0);
+        let title = Rect::new(
+            (frame_width - title_width) / 2.0,
+            border,
+            title_width,
+            metrics.titlebar_height,
+        );
+        let drag = Rect::new(
+            border + controls_end,
+            border,
+            (client_size.width - controls_end).max(0.0),
+            metrics.titlebar_height,
+        );
+
+        Ok(Self {
+            state,
+            frame_rect: frame,
+            client_rect: client,
+            titlebar_rect: Some(titlebar),
+            title_rect: Some(title),
+            control_rects,
+            drag_rect: Some(drag),
+            frame_size: Size::new(frame_width, frame_height),
+        })
+    }
+
+    pub fn hit_test(&self, point: Point) -> HitTarget {
+        if self.state != WindowState::Fullscreen {
+            let controls = [
+                WindowControl::Close,
+                WindowControl::Minimize,
+                WindowControl::ToggleMaximize,
+            ];
+            for (rect, control) in self.control_rects.iter().zip(controls) {
+                if rect.is_some_and(|rect| rect.contains(point)) {
+                    return HitTarget::Control(control);
+                }
+            }
+            if self.drag_rect.is_some_and(|rect| rect.contains(point)) {
+                return HitTarget::Drag;
+            }
+        }
+
+        if self.client_rect.contains(point) {
+            HitTarget::Client
+        } else if self.frame_rect.contains(point) {
+            HitTarget::Frame
+        } else {
+            HitTarget::Outside
+        }
+    }
+}
