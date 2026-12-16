@@ -47,6 +47,13 @@ jobs:
             libdrm-dev \
             libx11-dev \
             libxkbcommon-x11-dev
+      - name: Download staged Göll patch
+        run: |
+          mkdir -p compositor/niri/staging
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/lucas-manoguerra/G-ll/$GITHUB_SHA/compositor/niri/staging/0001-goll-geometry-adapter.patch" \
+            --output compositor/niri/staging/0001-goll-geometry-adapter.patch
+          test -s compositor/niri/staging/0001-goll-geometry-adapter.patch
       - name: Validate niri preparation script
         run: bash -n compositor/niri/prepare-source.sh
       - name: Prepare pinned niri source
