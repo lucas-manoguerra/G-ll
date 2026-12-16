@@ -338,7 +338,6 @@ fn fullscreen_constraints_do_not_add_ssd_extents() {
     assert_eq!(frame, client);
 }
 
-
 #[test]
 fn maximum_constraints_preserve_unbounded_axes_independently() {
     let client = SizeConstraints {
