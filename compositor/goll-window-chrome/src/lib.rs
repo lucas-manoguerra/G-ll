@@ -62,11 +62,32 @@ impl Rect {
         let top = (self.y * scale).round();
         let right = ((self.x + self.width) * scale).round();
         let bottom = ((self.y + self.height) * scale).round();
+        let physical_width = right - left;
+        let physical_height = bottom - top;
+        let i32_min = i32::MIN as f64;
+        let i32_max = i32::MAX as f64;
+        let u32_max = u32::MAX as f64;
+
+        if [left, top, right, bottom, physical_width, physical_height]
+            .iter()
+            .any(|value| !value.is_finite())
+            || left < i32_min
+            || left > i32_max
+            || top < i32_min
+            || top > i32_max
+            || physical_width < 0.0
+            || physical_width > u32_max
+            || physical_height < 0.0
+            || physical_height > u32_max
+        {
+            return Err(GeometryError::PhysicalOutOfRange);
+        }
+
         Ok(PhysicalRect {
             x: left as i32,
             y: top as i32,
-            width: (right - left) as u32,
-            height: (bottom - top) as u32,
+            width: physical_width as u32,
+            height: physical_height as u32,
         })
     }
 }
@@ -169,6 +190,8 @@ pub enum GeometryError {
     InvalidMetrics,
     InvalidScale,
     InvalidRect,
+    PhysicalOutOfRange,
+    GeometryOverflow,
     ClientTooNarrow,
 }
 
@@ -213,6 +236,9 @@ impl WindowChromeGeometry {
         let border = metrics.border_width;
         let frame_width = client_size.width + 2.0 * border;
         let frame_height = client_size.height + metrics.titlebar_height + 2.0 * border;
+        if !frame_width.is_finite() || !frame_height.is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
         let frame = Rect::new(0.0, 0.0, frame_width, frame_height);
         let titlebar = Rect::new(
             border,
@@ -230,6 +256,9 @@ impl WindowChromeGeometry {
         let hit = metrics.control_hit_size;
         let step = hit + metrics.control_gap;
         let controls_end = metrics.horizontal_padding + 3.0 * hit + 2.0 * metrics.control_gap;
+        if !controls_end.is_finite() || !(2.0 * controls_end).is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
         if client_size.width <= 2.0 * controls_end {
             return Err(GeometryError::ClientTooNarrow);
         }
