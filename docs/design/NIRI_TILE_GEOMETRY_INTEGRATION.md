@@ -328,3 +328,25 @@ The pinned `Tile::has_ssd()` behavior was verified in
 KDE decoration state is consulted only when xdg-decoration mode is absent.
 The first implementation should preserve this compatibility boundary and
 keep the existing focus ring as a separate visual layer.
+
+## Resize-animation snapshot contract
+
+The pinned `Tile::update_window()` captures both client size and tile size
+when replacing an in-flight resize animation. It reconstructs the previous tile
+size from the previous `SizingMode` and border configuration before creating
+the next animation. Göll SSD extents must participate in that reconstruction
+as well as in `tile_size()` and `tile_expected_or_current_size()`; otherwise
+an interrupted transition will jump or animate from the wrong frame size.
+
+The existing `ResizeAnimation::fullscreen_progress` tracks the transition
+between fullscreen and non-fullscreen independently of the maximized/normal
+expanded state. That is the appropriate progress source for interpolating the
+client origin between (0, 0) and the decorated origin. The existing
+`expanded_progress` cannot drive Göll chrome visibility because maximized
+windows are expanded in niri's current border model but must retain Göll's
+titlebar.
+
+This makes the initial Tile patch scope explicit: stable and expected frame
+sizes, previous-frame reconstruction, client-origin interpolation, size
+requests, min/max hints, and IPC must be updated together. Rendering and hit
+testing follow only after this geometry contract compiles and passes tests.
