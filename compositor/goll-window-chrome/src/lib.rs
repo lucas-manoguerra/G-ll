@@ -241,12 +241,9 @@ impl WindowChromeGeometry {
             title_width,
             metrics.titlebar_height,
         );
-        let drag = Rect::new(
-            border + controls_end,
-            border,
-            (client_size.width - controls_end).max(0.0),
-            metrics.titlebar_height,
-        );
+        // The full titlebar is eligible for dragging. hit_test checks the
+        // control hitboxes first, so controls always take precedence.
+        let drag = titlebar;
 
         Ok(Self {
             state,
