@@ -208,6 +208,62 @@ impl fmt::Display for GeometryError {
 impl std::error::Error for GeometryError {}
 
 impl WindowChromeGeometry {
+    /// Convert a client surface size into the outer tile/frame size.
+    ///
+    /// This is the size niri's layout should reserve. It must not be sent to
+    /// the Wayland client as its configure size.
+    pub fn frame_size_for_client(
+        client_size: Size,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Size, GeometryError> {
+        Ok(Self::calculate(client_size, metrics, state)?.frame_size)
+    }
+
+    /// Convert an outer tile/frame size back into the client configure size.
+    ///
+    /// Normal and maximized SSD reserve borders on both horizontal sides,
+    /// plus the titlebar and borders vertically. Fullscreen has no chrome.
+    pub fn client_size_for_frame(
+        frame_size: Size,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Size, GeometryError> {
+        if !frame_size.width.is_finite()
+            || !frame_size.height.is_finite()
+            || frame_size.width <= 0.0
+            || frame_size.height <= 0.0
+        {
+            return Err(GeometryError::InvalidClientSize);
+        }
+
+        if state == WindowState::Fullscreen {
+            return Ok(frame_size);
+        }
+
+        metrics.validate()?;
+        let width = frame_size.width - 2.0 * metrics.border_width;
+        let height = frame_size.height - metrics.titlebar_height - 2.0 * metrics.border_width;
+        if !width.is_finite() || !height.is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
+        if width <= 0.0 || height <= 0.0 {
+            return Err(GeometryError::InvalidClientSize);
+        }
+        // Reuse the geometry validation, including the minimum width needed
+        // to keep the three titlebar controls and title safe area distinct.
+        Self::calculate(Size::new(width, height), metrics, state)?;
+        Ok(Size::new(width, height))
+    }
+
+    /// Client surface origin relative to the outer tile's top-left corner.
+    pub fn client_offset(&self) -> Point {
+        Point {
+            x: self.client_rect.x,
+            y: self.client_rect.y,
+        }
+    }
+
     pub fn calculate(
         client_size: Size,
         metrics: WindowChromeMetrics,
