@@ -353,6 +353,14 @@ impl WindowChromeGeometry {
         {
             return Err(GeometryError::InvalidRect);
         }
+        // Preserve exact stable-state origins. Only intermediate animation
+        // samples need snapping to the physical-pixel grid.
+        if progress == 0.0 {
+            return Ok(from);
+        }
+        if progress == 1.0 {
+            return Ok(to);
+        }
         let x = from.x + (to.x - from.x) * progress;
         let y = from.y + (to.y - from.y) * progress;
         let x = (x * scale).round() / scale;
