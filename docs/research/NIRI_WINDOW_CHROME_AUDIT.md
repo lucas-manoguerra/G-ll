@@ -83,3 +83,20 @@ La auditoría confirma que la integración debe tocar el camino interno de rende
 Todavía no se recomienda crear un parche de código: primero hay que cerrar el diseño de los límites entre el tile/ventana y el elemento de decoración, y verificar las APIs de texto y composición exactas de esta revisión. El siguiente entregable técnico será un diseño de interfaces y una prueba estática de la barra, sin controles ni cambios en el protocolo.
 
 Si esa prueba exige una modificación interna grande o una nueva capa de abstracción difícil de mantener como parche, se reevaluará la estrategia de integración antes de aumentar la serie local.
+
+### 6. Contrato real de hit-testing y entrega de eventos
+
+La revisión fijada también confirma el límite exacto entre layout y entrega de entrada:
+
+- `HitType` está definido en `src/layout/mod.rs` y solo tiene dos variantes: `Input { win_pos }` y `Activate { is_tab_indicator }`.
+- `HitType::to_activate()` convierte una entrada de cliente en activación, pero no representa controles del compositor.
+- En `src/niri.rs`, el adaptador `mapped_hit_data` busca una superficie Wayland únicamente para `HitType::Input`. Los demás hits no se convierten en una superficie cliente.
+- `Tile::hit()` actualmente comprueba primero la región de entrada del cliente y después la región de activación del tile. No existe una región semántica para botones ni para arrastre SSD.
+
+**Consecuencia para Göll:** no basta con dibujar hitboxes en `Tile`. La integración de entrada necesita un resultado tipado para Chrome y una ruta explícita de despacho de eventos de compositor antes de que un clic se convierta en un evento Wayland del cliente. Debe revisarse el ciclo completo de pointer motion/button, focus-follows-mouse, grabs, cursor y doble clic. Los controles nunca deben recibir eventos de la superficie cliente, y la barra arrastrable debe iniciar el movimiento mediante una operación interna de niri.
+
+### 7. Reutilización del crate geométrico en el checkout upstream
+
+El crate `compositor/goll-window-chrome` no forma parte del repositorio upstream de niri. Una dependencia Cargo con ruta relativa directa no funcionaría en un checkout limpio creado desde el SHA fijado. La preparación de fuente deberá copiar explícitamente el crate al árbol temporal de niri antes de aplicar los parches, o bien el parche deberá incorporar una implementación interna equivalente. La primera opción mantiene una única fuente de verdad en Göll y evita duplicar la geometría.
+
+Esta preparación debe ser reproducible tanto localmente como en CI y no debe alterar el checkout upstream original ni requerir un fork.
