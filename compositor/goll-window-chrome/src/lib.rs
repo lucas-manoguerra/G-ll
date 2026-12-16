@@ -159,7 +159,8 @@ impl WindowChromeMetrics {
 }
 
 /// Minimum and optional maximum client dimensions advertised by a Wayland
-/// toplevel. `None` means unbounded maximum size.
+/// toplevel. `None` means both axes are unbounded; within `Some(max)`, each
+/// non-positive axis independently represents an unbounded maximum.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SizeConstraints {
     pub min: Size,
@@ -231,7 +232,23 @@ impl WindowChromeGeometry {
         metrics: WindowChromeMetrics,
         state: WindowState,
     ) -> Result<Size, GeometryError> {
-        Ok(Self::calculate(client_size, metrics, state)?.frame_size)
+        if !client_size.width.is_finite()
+            || !client_size.height.is_finite()
+            || client_size.width <= 0.0
+            || client_size.height <= 0.0
+        {
+            return Err(GeometryError::InvalidClientSize);
+        }
+        if state == WindowState::Fullscreen {
+            return Ok(client_size);
+        }
+        metrics.validate()?;
+        let width = client_size.width + 2.0 * metrics.border_width;
+        let height = client_size.height + metrics.titlebar_height + 2.0 * metrics.border_width;
+        if !width.is_finite() || !height.is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
+        Ok(Size::new(width, height))
     }
 
     /// Convert an outer tile/frame size back into the client configure size.
@@ -264,9 +281,8 @@ impl WindowChromeGeometry {
         if width <= 0.0 || height <= 0.0 {
             return Err(GeometryError::InvalidClientSize);
         }
-        // Reuse the geometry validation, including the minimum width needed
-        // to keep the three titlebar controls and title safe area distinct.
-        Self::calculate(Size::new(width, height), metrics, state)?;
+        // Size conversion must not impose presentation hitbox constraints on
+        // the client min/max hints. Narrow windows are handled by layout policy.
         Ok(Size::new(width, height))
     }
 
@@ -282,13 +298,19 @@ impl WindowChromeGeometry {
     ) -> Result<SizeConstraints, GeometryError> {
         let min = Self::frame_size_for_client(constraints.min, metrics, state)?;
         let max = match constraints.max {
-            Some(max) => Some(Self::frame_size_for_client(max, metrics, state)?),
-            None => None,
-        };
-        if let Some(max) = max {
-            if max.width < min.width || max.height < min.height {
-                return Err(GeometryError::InvalidClientSize);
+            Some(max) => {
+                if !max.width.is_finite() || !max.height.is_finite() {
+                    return Err(GeometryError::InvalidClientSize);
+                }
+                let frame_max = Self::expand_max_axes(max, metrics, state)?;
+                if (frame_max.width > 0.0 && frame_max.width < min.width)
+                    || (frame_max.height > 0.0 && frame_max.height < min.height)
+                {
+                    return Err(GeometryError::InvalidClientSize);
+                }
+                Some(frame_max)
             }
+            None => None,
         }
         Ok(SizeConstraints { min, max })
     }
@@ -301,15 +323,62 @@ impl WindowChromeGeometry {
     ) -> Result<SizeConstraints, GeometryError> {
         let min = Self::client_size_for_frame(constraints.min, metrics, state)?;
         let max = match constraints.max {
-            Some(max) => Some(Self::client_size_for_frame(max, metrics, state)?),
-            None => None,
-        };
-        if let Some(max) = max {
-            if max.width < min.width || max.height < min.height {
-                return Err(GeometryError::InvalidClientSize);
+            Some(max) => {
+                if !max.width.is_finite() || !max.height.is_finite() {
+                    return Err(GeometryError::InvalidClientSize);
+                }
+                let client_max = Self::shrink_max_axes(max, metrics, state)?;
+                if (client_max.width > 0.0 && client_max.width < min.width)
+                    || (client_max.height > 0.0 && client_max.height < min.height)
+                {
+                    return Err(GeometryError::InvalidClientSize);
+                }
+                Some(client_max)
             }
+            None => None,
         }
         Ok(SizeConstraints { min, max })
+    }
+
+    fn expand_max_axes(
+        max: Size,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Size, GeometryError> {
+        if state == WindowState::Fullscreen {
+            return Ok(max);
+        }
+        metrics.validate()?;
+        let horizontal = 2.0 * metrics.border_width;
+        let vertical = metrics.titlebar_height + horizontal;
+        let width = if max.width > 0.0 { max.width + horizontal } else { max.width };
+        let height = if max.height > 0.0 { max.height + vertical } else { max.height };
+        if !width.is_finite() || !height.is_finite() {
+            return Err(GeometryError::GeometryOverflow);
+        }
+        Ok(Size::new(width, height))
+    }
+
+    fn shrink_max_axes(
+        max: Size,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<Size, GeometryError> {
+        if state == WindowState::Fullscreen {
+            return Ok(max);
+        }
+        metrics.validate()?;
+        let horizontal = 2.0 * metrics.border_width;
+        let vertical = metrics.titlebar_height + horizontal;
+        let width = if max.width > 0.0 { max.width - horizontal } else { max.width };
+        let height = if max.height > 0.0 { max.height - vertical } else { max.height };
+        if !width.is_finite() || !height.is_finite()
+            || (max.width > 0.0 && width <= 0.0)
+            || (max.height > 0.0 && height <= 0.0)
+        {
+            return Err(GeometryError::InvalidClientSize);
+        }
+        Ok(Size::new(width, height))
     }
 
     /// Target client origin inside a frame for a stable window state.
