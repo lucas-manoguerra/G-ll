@@ -49,6 +49,15 @@ impl Rect {
         if !scale.is_finite() || scale <= 0.0 {
             return Err(GeometryError::InvalidScale);
         }
+        if !self.x.is_finite()
+            || !self.y.is_finite()
+            || !self.width.is_finite()
+            || !self.height.is_finite()
+            || self.width < 0.0
+            || self.height < 0.0
+        {
+            return Err(GeometryError::InvalidRect);
+        }
         let left = (self.x * scale).round();
         let top = (self.y * scale).round();
         let right = ((self.x + self.width) * scale).round();
@@ -159,6 +168,7 @@ pub enum GeometryError {
     InvalidClientSize,
     InvalidMetrics,
     InvalidScale,
+    InvalidRect,
     ClientTooNarrow,
 }
 
@@ -220,7 +230,7 @@ impl WindowChromeGeometry {
         let hit = metrics.control_hit_size;
         let step = hit + metrics.control_gap;
         let controls_end = metrics.horizontal_padding + 3.0 * hit + 2.0 * metrics.control_gap;
-        if client_size.width < controls_end + metrics.horizontal_padding {
+        if client_size.width <= 2.0 * controls_end {
             return Err(GeometryError::ClientTooNarrow);
         }
 
