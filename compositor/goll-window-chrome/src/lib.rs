@@ -311,7 +311,7 @@ impl WindowChromeGeometry {
                 Some(frame_max)
             }
             None => None,
-        }
+        };
         Ok(SizeConstraints { min, max })
     }
 
@@ -336,7 +336,7 @@ impl WindowChromeGeometry {
                 Some(client_max)
             }
             None => None,
-        }
+        };
         Ok(SizeConstraints { min, max })
     }
 
