@@ -1,0 +1,156 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index b03ba15c..e45076b8 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1534,6 +1534,10 @@ dependencies = [
+  "system-deps",
+ ]
+ 
++[[package]]
++name = "goll-window-chrome"
++version = "0.1.0"
++
+ [[package]]
+ name = "graphene-rs"
+ version = "0.21.5"
+@@ -2258,6 +2262,7 @@ dependencies = [
+  "futures-util",
+  "git-version",
+  "glam",
++ "goll-window-chrome",
+  "input",
+  "insta",
+  "keyframe",
+diff --git a/Cargo.toml b/Cargo.toml
+index fa7164e9..e6cdd0f8 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -51,6 +51,7 @@ readme = "README.md"
+ keywords = ["wayland", "tiling", "smithay", "wm"]
+ 
+ [dependencies]
++goll-window-chrome = { path = "goll-window-chrome" }
+ # accesskit_unix 0.18 has a regression where it doesn't work in normal configurations.
+ # accesskit 0.21 is its correct dependent version.
+ # https://github.com/niri-wm/niri/issues/3594
+diff --git a/src/layout/goll_chrome.rs b/src/layout/goll_chrome.rs
+new file mode 100644
+index 00000000..e6cdf1f4
+--- /dev/null
++++ b/src/layout/goll_chrome.rs
+@@ -0,0 +1,103 @@
++//! Adapter between niri's layout types and Göll's shared window-chrome geometry.
++//!
++//! This module deliberately contains no rendering or input dispatch. It keeps
++//! unit conversion and sizing-state mapping in one place so Tile can adopt the
++//! same geometry contract without reimplementing frame arithmetic.
++
++use goll_window_chrome::{
++    Size as ChromeSize, SizeConstraints as ChromeConstraints, WindowChromeGeometry,
++    WindowChromeMetrics, WindowState,
++};
++use smithay::utils::{Logical, Size};
++
++use super::SizingMode;
++
++pub fn state(mode: SizingMode) -> WindowState {
++    match mode {
++        SizingMode::Normal => WindowState::Normal,
++        SizingMode::Maximized => WindowState::Maximized,
++        SizingMode::Fullscreen => WindowState::Fullscreen,
++    }
++}
++
++pub fn metrics() -> WindowChromeMetrics {
++    WindowChromeMetrics::default()
++}
++
++pub fn frame_size(client: Size<f64, Logical>, mode: SizingMode) -> Size<f64, Logical> {
++    let client = ChromeSize::new(client.w, client.h);
++    WindowChromeGeometry::frame_size_for_client(client, metrics(), state(mode))
++        .map(|size| Size::from((size.width, size.height)))
++        .unwrap_or_else(|_| Size::from((client.width, client.height)))
++}
++
++pub fn client_size(frame: Size<f64, Logical>, mode: SizingMode) -> Size<f64, Logical> {
++    let frame = ChromeSize::new(frame.w, frame.h);
++    WindowChromeGeometry::client_size_for_frame(frame, metrics(), state(mode))
++        .map(|size| Size::from((size.width, size.height)))
++        .unwrap_or_else(|_| Size::from((frame.width, frame.height)))
++}
++
++pub fn client_offset(mode: SizingMode) -> smithay::utils::Point<f64, Logical> {
++    WindowChromeGeometry::client_offset_for_state(metrics(), state(mode))
++        .map(|point| smithay::utils::Point::from((point.x, point.y)))
++        .unwrap_or_else(|_| smithay::utils::Point::from((0., 0.)))
++}
++
++pub fn frame_constraints(
++    min: Size<i32, Logical>,
++    max: Size<i32, Logical>,
++    mode: SizingMode,
++) -> (Size<f64, Logical>, Size<f64, Logical>) {
++    let constraints = ChromeConstraints {
++        min: ChromeSize::new(min.w as f64, min.h as f64),
++        // niri represents each unbounded maximum axis as a non-positive value.
++        max: Some(ChromeSize::new(max.w as f64, max.h as f64)),
++    };
++    match WindowChromeGeometry::frame_constraints_for_client(constraints, metrics(), state(mode)) {
++        Ok(converted) => (
++            Size::from((converted.min.width, converted.min.height)),
++            converted.max.map_or_else(
++                || Size::from((max.w as f64, max.h as f64)),
++                |size| Size::from((size.width, size.height)),
++            ),
++        ),
++        Err(_) => (
++            Size::from((min.w as f64, min.h as f64)),
++            Size::from((max.w as f64, max.h as f64)),
++        ),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn frame_extents_match_goll_metrics_for_normal_and_maximized() {
++        let client = Size::from((800., 600.));
++        for mode in [SizingMode::Normal, SizingMode::Maximized] {
++            assert_eq!(frame_size(client, mode), Size::from((802., 642.)));
++            assert_eq!(client_offset(mode), smithay::utils::Point::from((1., 41.)));
++        }
++    }
++
++    #[test]
++    fn fullscreen_has_no_chrome_extents() {
++        let client = Size::from((1920., 1080.));
++        assert_eq!(frame_size(client, SizingMode::Fullscreen), client);
++        assert_eq!(
++            client_offset(SizingMode::Fullscreen),
++            smithay::utils::Point::from((0., 0.))
++        );
++    }
++
++    #[test]
++    fn frame_constraints_preserve_unbounded_axes() {
++        let min = Size::from((100, 80));
++        let max = Size::from((0, 600));
++        let (frame_min, frame_max) = frame_constraints(min, max, SizingMode::Normal);
++        assert_eq!(frame_min, Size::from((102., 122.)));
++        assert_eq!(frame_max, Size::from((0., 642.)));
++    }
++}
+diff --git a/src/layout/mod.rs b/src/layout/mod.rs
+index 5c4dd639..f62ec0dd 100644
+--- a/src/layout/mod.rs
++++ b/src/layout/mod.rs
+@@ -78,6 +78,7 @@ use crate::window::ResolvedWindowRules;
+ pub mod closing_window;
+ pub mod floating;
+ pub mod focus_ring;
++pub mod goll_chrome;
+ pub mod insert_hint_element;
+ pub mod monitor;
+ pub mod opening_window;
