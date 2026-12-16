@@ -215,12 +215,11 @@ fn rejects_frame_sizes_that_cannot_contain_client_and_chrome() {
     );
 }
 
-
 #[test]
 fn state_offsets_keep_ssd_for_maximized_and_remove_it_for_fullscreen() {
     let metrics = WindowChromeMetrics::default();
-    let normal = WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Normal)
-        .unwrap();
+    let normal =
+        WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Normal).unwrap();
     let maximized =
         WindowChromeGeometry::client_offset_for_state(metrics, WindowState::Maximized).unwrap();
     let fullscreen =
