@@ -45,7 +45,9 @@ Las herramientas y comandos concretos se fijarán cuando se incorporen los prime
 
 ## Integración de niri
 
-El fork de Göll debe mantenerse sincronizado con upstream y con un conjunto reducido de cambios. Antes de incorporar el código fuente al repositorio principal, se definirá el mecanismo de integración y se verificará la licencia de niri y de sus dependencias.
+Göll consume el repositorio oficial de niri mediante una revisión fijada en `compositor/niri/upstream.toml`. Los cambios propios se mantienen como una serie ordenada de parches en `compositor/niri/patches/`; no se mantiene un fork independiente. La serie vacía es válida hasta que exista una modificación concreta y probada.
+
+Toda actualización debe partir de un checkout limpio, verificar el SHA fijado, aplicar todos los parches sin omisiones, respetar `Cargo.lock` y las dependencias vendorizadas de la release cuando estén disponibles, compilar y ejecutar pruebas upstream y de regresión Göll. No se compila contra `main` flotante para imágenes de usuario. Revisar [ADR 0007](decisions/0007-niri-upstream-pinned-patches.md).
 
 ## Definición de terminado
 
