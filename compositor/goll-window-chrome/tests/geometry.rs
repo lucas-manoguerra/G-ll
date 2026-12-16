@@ -1,0 +1,101 @@
+use goll_window_chrome::{
+    GeometryError, HitTarget, Point, Rect, Size, WindowChromeGeometry,
+    WindowChromeMetrics, WindowControl, WindowState,
+};
+
+fn geometry(width: f64, height: f64, state: WindowState) -> WindowChromeGeometry {
+    WindowChromeGeometry::calculate(
+        Size::new(width, height),
+        WindowChromeMetrics::default(),
+        state,
+    )
+    .expect("valid test geometry")
+}
+
+#[test]
+fn frame_reserves_chrome_without_changing_client_size() {
+    let g = geometry(800.0, 600.0, WindowState::Normal);
+    assert_eq!(g.client_rect.width, 800.0);
+    assert_eq!(g.client_rect.height, 600.0);
+    assert_eq!(g.frame_size, Size::new(802.0, 642.0));
+    assert_eq!(g.client_rect.y, 41.0);
+}
+
+#[test]
+fn title_is_centered_on_the_complete_frame() {
+    let g = geometry(800.0, 600.0, WindowState::Normal);
+    let title = g.title_rect.unwrap();
+    assert_eq!(title.x + title.width / 2.0, g.frame_rect.width / 2.0);
+    assert!(title.x >= 118.0);
+}
+
+#[test]
+fn controls_are_separate_and_drag_starts_after_them() {
+    let g = geometry(800.0, 600.0, WindowState::Normal);
+    let controls = g.control_rects.map(Option::unwrap);
+    for pair in controls.windows(2) {
+        assert!(pair[0].x + pair[0].width <= pair[1].x);
+    }
+    let drag = g.drag_rect.unwrap();
+    assert!(drag.x >= controls[2].x + controls[2].width);
+    assert_eq!(
+        g.hit_test(Point { x: controls[0].x + 2.0, y: controls[0].y + 2.0 }),
+        HitTarget::Control(WindowControl::Close)
+    );
+    assert_eq!(
+        g.hit_test(Point { x: drag.x + 2.0, y: drag.y + 2.0 }),
+        HitTarget::Drag
+    );
+}
+
+#[test]
+fn fullscreen_has_no_decoration_or_controls() {
+    let g = geometry(1920.0, 1080.0, WindowState::Fullscreen);
+    assert_eq!(g.frame_rect, Rect::new(0.0, 0.0, 1920.0, 1080.0));
+    assert_eq!(g.client_rect, g.frame_rect);
+    assert!(g.titlebar_rect.is_none());
+    assert!(g.control_rects.iter().all(Option::is_none));
+    assert_eq!(g.hit_test(Point { x: 10.0, y: 10.0 }), HitTarget::Client);
+}
+
+#[test]
+fn maximized_keeps_ssd_geometry_for_output_constraints() {
+    let g = geometry(1920.0, 1040.0, WindowState::Maximized);
+    assert!(g.titlebar_rect.is_some());
+    assert_eq!(g.client_rect.height, 1040.0);
+}
+
+#[test]
+fn physical_edges_are_rounded_once_at_common_hidpi_scales() {
+    let rect = Rect::new(1.0, 2.0, 40.0, 20.0);
+    for scale in [1.0, 1.25, 1.5, 2.0] {
+        let physical = rect.to_physical(scale).unwrap();
+        assert_eq!(physical.x, (1.0 * scale).round() as i32);
+        assert_eq!(physical.y, (2.0 * scale).round() as i32);
+        assert_eq!(physical.width, (41.0 * scale).round() as u32 - physical.x as u32);
+        assert_eq!(physical.height, (22.0 * scale).round() as u32 - physical.y as u32);
+    }
+}
+
+#[test]
+fn rejects_invalid_dimensions_and_scales() {
+    assert_eq!(
+        WindowChromeGeometry::calculate(
+            Size::new(0.0, 10.0),
+            WindowChromeMetrics::default(),
+            WindowState::Normal,
+        ),
+        Err(GeometryError::InvalidClientSize)
+    );
+    assert_eq!(Rect::new(0.0, 0.0, 10.0, 10.0).to_physical(0.0), Err(GeometryError::InvalidScale));
+}
+
+#[test]
+fn rejects_windows_too_narrow_for_the_control_group() {
+    let result = WindowChromeGeometry::calculate(
+        Size::new(100.0, 300.0),
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    );
+    assert_eq!(result, Err(GeometryError::ClientTooNarrow));
+}
