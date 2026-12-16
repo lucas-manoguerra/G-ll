@@ -286,3 +286,22 @@ This additional audit is source inspection against the pinned commit only.
 It does not establish a successful niri build, runtime rendering, or pointer
 interaction. The local checkout/build harness remains a prerequisite for the
 first compositor patch.
+
+## Constraint-adapter regression fixes
+
+The pure geometry adapter now mirrors niri's per-axis maximum-size convention:
+
+- A missing maximum means both axes are unbounded.
+- Within a present maximum size, each non-positive axis remains independently
+  unbounded; SSD extents are added only to positive finite axes.
+- The inverse conversion preserves those sentinel axes without subtracting
+  decoration extents from them.
+- Min/max conversion no longer applies titlebar hitbox-width validation to
+  client size hints. Presentation geometry and layout constraints are separate:
+  narrow client minimums remain valid constraints and must not prevent a window
+  from being sized or mapped.
+
+Regression coverage exercises zero and negative unbounded sentinels, mixed
+bounded/unbounded axes, round-trip conversion, and small minimum client sizes.
+The local crate suite passes 23 tests. These fixes are still in the standalone
+geometry adapter; they have not yet been wired into niri's Tile.
