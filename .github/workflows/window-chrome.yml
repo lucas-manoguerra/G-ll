@@ -1,0 +1,28 @@
+name: Göll Window Chrome
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "compositor/goll-window-chrome/**"
+      - ".github/workflows/window-chrome.yml"
+  pull_request:
+    paths:
+      - "compositor/goll-window-chrome/**"
+      - ".github/workflows/window-chrome.yml"
+
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: compositor/goll-window-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run geometry tests
+        run: cargo test --all-targets
