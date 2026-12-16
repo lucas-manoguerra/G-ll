@@ -151,3 +151,38 @@ These are pure model APIs with unit/integration tests. They are not yet called
 from niri's `Tile`; the compositor-side integration remains a subsequent
 patch and must update tile sizing, configure requests, min/max constraints,
 animations and IPC together.
+
+
+## Additional source review: maximized sizing and animation invariants
+
+A focused reread of the pinned `src/layout/tile.rs` confirms two important
+constraints for the eventual adapter:
+
+1. `effective_border_width()` returns `None` whenever
+   `sizing_mode.is_normal()` is false. Göll must not overload that helper to
+   decide whether SSD exists: maximized windows need a titlebar, while
+   fullscreen windows do not. The SSD policy must be represented separately
+   from niri's existing focus/border visibility.
+2. `request_maximized()` forwards its supplied size directly to
+   `window.request_size()` with `SizingMode::Maximized`. Therefore its input
+   is a client configure size, not a frame size. The output's available
+   geometry must be reduced by the SSD extents before calling it.
+3. `window_loc()` currently centers the client in the tile. A fixed Göll
+   offset cannot simply replace that expression during transitions: niri
+   interpolates window and tile sizes through resize snapshots. The adapter
+   needs an offset interpolation that reaches (border, border + titlebar)
+   for normal/maximized SSD and (0, 0) for fullscreen, with the existing
+   physical-pixel rounding applied after interpolation.
+4. `tile_size()`, `tile_expected_or_current_size()`,
+   `request_tile_size()`, width/height conversion helpers, and nonfullscreen
+   min/max constraints are a coupled set. A patch changing only one or two
+   methods would make floating resize, layout allocation, and Wayland
+   configure sizes disagree.
+
+The initial patch should therefore introduce an explicit, independent SSD
+metrics/policy value on `Tile`, then update the full sizing conversion set
+together. Reusing the existing focus-ring/border visibility as the SSD
+enablement flag is not acceptable because those concepts have different
+lifecycles and sizing-mode behavior.
+
+This review is source analysis only. No niri source file has been patched yet.
