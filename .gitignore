@@ -1,0 +1,18 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Build and editor artifacts
+/dist/
+/build/
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
