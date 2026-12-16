@@ -27,7 +27,7 @@ Göll Integration
 └── System Services
 
 Göll Compositor
-└── niri (fork propio, sincronizado con upstream)
+└── niri upstream (revisión fijada + parches locales)
 
 Fedora Linux
 ├── Kernel and drivers
@@ -39,26 +39,19 @@ Fedora Linux
 
 - Fedora como base inicial.
 - x86_64 como arquitectura inicial.
-- niri como base del compositor, mediante un fork mantenido por Göll.
+- niri como base del compositor, desde el repositorio oficial con revisión fijada y parches locales.
 - Ventanas flotantes como comportamiento predeterminado.
 - Rust como lenguaje de los componentes propios.
 - GTK y Libadwaita excluidos.
 - Göll Window Chrome: SSD, título centrado, botones a la izquierda y esquinas redondeadas.
 
-## Fork de niri
+## Integración del código fuente de niri
 
-Göll mantendrá un fork propio de niri para implementar y controlar las modificaciones necesarias para su experiencia de escritorio, especialmente Göll Window Chrome y la decoración SSD.
+Göll utiliza el repositorio oficial `niri-wm/niri` con una versión y un commit exactos fijados en `compositor/niri/upstream.toml`. Las modificaciones propias se mantienen como parches versionados en `compositor/niri/patches/`; no se mantiene un fork independiente. La serie de parches comienza vacía y solo crecerá cuando una necesidad funcional esté implementada y probada.
 
-El fork deberá:
+Cada actualización requiere revisar notas de versión, verificar el nuevo commit, reaplicar la serie sobre un checkout limpio, compilar y ejecutar pruebas upstream y regresiones de Göll. No se siguen automáticamente tags ni la rama principal de niri.
 
-- Mantener una relación clara con el repositorio upstream.
-- Seguir versiones y cambios de upstream de forma periódica.
-- Mantener el conjunto de parches propio tan pequeño como sea viable.
-- Documentar cada divergencia y su motivo.
-- Separar las modificaciones específicas de Göll de cambios generales que puedan proponerse upstream.
-- Incluir pruebas de regresión para las capacidades modificadas.
-
-La ubicación y el mecanismo de integración del fork en el repositorio principal (submódulo, subtree u otra estrategia) se decidirán antes de incorporar el código fuente de niri. No se copiará código upstream sin revisar previamente sus condiciones de licencia y distribución.
+La revisión inicial y las condiciones de integridad, dependencias y licencia están registradas en [ADR 0007](decisions/0007-niri-upstream-pinned-patches.md).
 
 ## Integración con niri
 
