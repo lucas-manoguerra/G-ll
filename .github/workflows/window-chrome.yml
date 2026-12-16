@@ -51,6 +51,8 @@ jobs:
         run: bash -n compositor/niri/prepare-source.sh
       - name: Prepare pinned niri source
         run: bash compositor/niri/prepare-source.sh "$RUNNER_TEMP/goll-niri-src"
+      - name: Verify staged patch is present in source archive
+        run: test -s compositor/niri/staging/0001-goll-geometry-adapter.patch
       - name: Apply staged Göll geometry adapter
         run: |
           git -C "$RUNNER_TEMP/goll-niri-src" apply --check \
