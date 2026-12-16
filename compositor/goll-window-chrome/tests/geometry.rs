@@ -1,6 +1,6 @@
 use goll_window_chrome::{
-    GeometryError, HitTarget, Point, Rect, Size, WindowChromeGeometry, WindowChromeMetrics,
-    WindowControl, WindowState,
+    GeometryError, HitTarget, Point, Rect, Size, SizeConstraints, WindowChromeGeometry,
+    WindowChromeMetrics, WindowControl, WindowState,
 };
 
 fn geometry(width: f64, height: f64, state: WindowState) -> WindowChromeGeometry {
@@ -266,4 +266,75 @@ fn animated_client_offset_rejects_invalid_progress_and_scale() {
         WindowChromeGeometry::interpolate_client_offset(from, to, 0.5, 0.0),
         Err(GeometryError::InvalidScale)
     );
+}
+
+
+#[test]
+fn client_constraints_expand_to_frame_and_preserve_unbounded_maximum() {
+    let client = SizeConstraints {
+        min: Size::new(320.0, 200.0),
+        max: None,
+    };
+
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client,
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    )
+    .unwrap();
+
+    assert_eq!(frame.min, Size::new(322.0, 242.0));
+    assert_eq!(frame.max, None);
+
+    let restored = WindowChromeGeometry::client_constraints_for_frame(
+        frame,
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    )
+    .unwrap();
+    assert_eq!(restored, client);
+}
+
+#[test]
+fn finite_maximum_constraints_expand_and_round_trip() {
+    let client = SizeConstraints {
+        min: Size::new(320.0, 200.0),
+        max: Some(Size::new(1280.0, 720.0)),
+    };
+
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client,
+        WindowChromeMetrics::default(),
+        WindowState::Maximized,
+    )
+    .unwrap();
+
+    assert_eq!(frame.min, Size::new(322.0, 242.0));
+    assert_eq!(frame.max, Some(Size::new(1282.0, 762.0)));
+    assert_eq!(
+        WindowChromeGeometry::client_constraints_for_frame(
+            frame,
+            WindowChromeMetrics::default(),
+            WindowState::Maximized,
+        )
+        .unwrap(),
+        client
+    );
+}
+
+#[test]
+fn fullscreen_constraints_do_not_add_ssd_extents() {
+    let client = SizeConstraints {
+        min: Size::new(320.0, 200.0),
+        max: Some(Size::new(1920.0, 1080.0)),
+    };
+
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client,
+        WindowChromeMetrics::default(),
+        WindowState::Fullscreen,
+    )
+    .unwrap();
+
+    assert_eq!(frame, client);
 }
