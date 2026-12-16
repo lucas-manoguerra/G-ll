@@ -1,0 +1,109 @@
+# Niri Tile Geometry Integration Plan
+
+Status: design prepared; no niri patch is implemented yet.
+
+Pinned upstream: niri `v26.04`, commit
+`8ed0da44d974c32c6877d2f4630c314da0717ecb`.
+
+This document records the source-level integration points found in that exact
+revision. It is intentionally not a patch or a claim of runtime support.
+
+## Geometry contract
+
+For a normal or maximized SSD window, with client geometry (W × H),
+border (b), and titlebar height (t):
+
+- tile/frame size: ((W + 2b) × (H + t + 2b));
+- client visual-geometry origin inside the tile: ((b, b + t));
+- client geometry remains (W × H);
+- fullscreen: frame and client geometry coincide, with no chrome.
+
+The current prototype metrics are (b=1) and (t=40) logical units.
+The geometry crate remains authoritative for pure rectangle calculations;
+the compositor adapter must convert to Smithay's typed geometry and apply
+physical-pixel rounding consistently.
+
+## Confirmed niri integration points
+
+### Tile sizing and client offset
+
+In `src/layout/tile.rs`:
+
+- `effective_border_width()` currently returns a border only for normal
+  windows. It cannot alone represent Göll SSD because maximized windows must
+  retain the titlebar while fullscreen must not.
+- `tile_size()` and `tile_expected_or_current_size()` currently add only
+  symmetric border width. Both need the titlebar's vertical extent for SSD.
+- `window_loc()` currently centers the client in the tile. For Göll SSD the
+  target offset is ((b, b+t)), not centered. The existing resize/fullscreen
+  animation path must interpolate offsets without shifting the client abruptly.
+- `buf_loc()` already composes `window_loc()` and the client buffer offset.
+  Keeping that composition preserves CSD buffer offsets within the client geometry.
+- `ipc_layout_template()` reports `tile_size`, `window_size`, and
+  `window_offset_in_tile`; it must report the new frame and client offset.
+
+### Size constraints and requests
+
+Also in `src/layout/tile.rs`:
+
+- `request_tile_size()` currently removes symmetric border width from both
+  dimensions. It must subtract (2b) horizontally and (2b+t) vertically.
+- `tile_width_for_window_width()` / `window_width_for_tile_width()` need
+  horizontal border handling only.
+- `tile_height_for_window_height()` / `window_height_for_tile_height()`
+  need asymmetric top/bottom handling.
+- `min_size_nonfullscreen()` and `max_size_nonfullscreen()` must account for
+  the titlebar height without changing the client's min/max constraints.
+- Maximized sizing must be checked carefully: niri requests a size for the
+  client surface. The available output area must first reserve SSD geometry,
+  rather than sending a frame-sized size to the client.
+
+### Rendering
+
+In `Tile::render_inner()`:
+
+- The client is rendered at `location + window_loc()`; that origin becomes
+  the top-left client offset below the titlebar.
+- The current border rendering is separate from client rendering. The SSD
+  titlebar must be drawn as compositor-owned render elements and included in
+  damage tracking, clipping, opening/closing/resize animations, and snapshots.
+- The existing `BorderRenderElement` can inform rounded border rendering, but
+  it is not itself a titlebar, text renderer, or control renderer.
+- Title text must be rendered without GTK/Libadwaita. The already-present
+  text dependencies must be validated before selecting the renderer.
+
+### Input and hit testing
+
+- `Tile::hit()` currently distinguishes client input from generic tile
+  activation only. A titlebar drag region and three control hitboxes need a
+  compositor-owned hit result.
+- `HitType` is defined in `src/layout/mod.rs`; it currently has only
+  `Input` and `Activate`. Extending it requires auditing all exhaustive
+  matches, `offset_win_pos()`, `to_activate()`, and pointer dispatch in
+  `src/niri.rs`.
+- Close and maximize/restore should dispatch existing window actions only
+  after a confirmed control hit. Minimize must remain disabled until a Dock
+  can retain and restore minimized windows.
+- Dragging the titlebar should reuse the existing move-grab path, not create a
+  parallel movement implementation. Resize edges remain handled by niri's
+  existing resize-grab logic.
+- CSD clients, dialogs/transients, XWayland and fullscreen require explicit
+  policy before enabling SSD globally. Do not blindly draw Göll chrome around
+  client-side decorations.
+
+## Required implementation order
+
+1. Introduce a compositor adapter for the pure geometry crate and tests for
+   normal, maximized, fullscreen, and animated transitions.
+2. Update Tile sizing, client offset, IPC layout reporting, min/max constraints,
+   and size request conversion together.
+3. Extend hit testing with a chrome-specific hit result and audit every
+   `HitType` match before wiring pointer actions.
+4. Add static compositor-rendered titlebar and controls; verify damage,
+   clipping, snapshots, and animation behavior.
+5. Add title text after validating a GTK-free text-rendering route.
+6. Enable the policy per client class only after testing xdg-decoration,
+   CSD, dialogs, XWayland, HiDPI, fullscreen and maximized behavior.
+
+No patch should be added to `compositor/niri/patches/series` until the adapter,
+Tile changes and tests compile against the pinned checkout.
