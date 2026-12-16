@@ -158,6 +158,14 @@ impl WindowChromeMetrics {
     }
 }
 
+/// Minimum and optional maximum client dimensions advertised by a Wayland
+/// toplevel. `None` means unbounded maximum size.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SizeConstraints {
+    pub min: Size,
+    pub max: Option<Size>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowState {
     Normal,
@@ -260,6 +268,48 @@ impl WindowChromeGeometry {
         // to keep the three titlebar controls and title safe area distinct.
         Self::calculate(Size::new(width, height), metrics, state)?;
         Ok(Size::new(width, height))
+    }
+
+    /// Convert client min/max constraints into outer frame constraints.
+    ///
+    /// Layout engines operate on the frame dimensions; Wayland configure
+    /// requests still use the client dimensions. An absent maximum remains
+    /// unbounded and is never converted into a fabricated finite size.
+    pub fn frame_constraints_for_client(
+        constraints: SizeConstraints,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<SizeConstraints, GeometryError> {
+        let min = Self::frame_size_for_client(constraints.min, metrics, state)?;
+        let max = match constraints.max {
+            Some(max) => Some(Self::frame_size_for_client(max, metrics, state)?),
+            None => None,
+        };
+        if let Some(max) = max {
+            if max.width < min.width || max.height < min.height {
+                return Err(GeometryError::InvalidClientSize);
+            }
+        }
+        Ok(SizeConstraints { min, max })
+    }
+
+    /// Convert outer frame constraints back into client configure constraints.
+    pub fn client_constraints_for_frame(
+        constraints: SizeConstraints,
+        metrics: WindowChromeMetrics,
+        state: WindowState,
+    ) -> Result<SizeConstraints, GeometryError> {
+        let min = Self::client_size_for_frame(constraints.min, metrics, state)?;
+        let max = match constraints.max {
+            Some(max) => Some(Self::client_size_for_frame(max, metrics, state)?),
+            None => None,
+        };
+        if let Some(max) = max {
+            if max.width < min.width || max.height < min.height {
+                return Err(GeometryError::InvalidClientSize);
+            }
+        }
+        Ok(SizeConstraints { min, max })
     }
 
     /// Target client origin inside a frame for a stable window state.
