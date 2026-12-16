@@ -28,5 +28,7 @@ jobs:
           rustup component add rustfmt --toolchain stable
       - name: Validate niri preparation script
         run: bash -n compositor/niri/prepare-source.sh
+      - name: Prepare pinned niri source
+        run: bash compositor/niri/prepare-source.sh "$RUNNER_TEMP/goll-niri-src"
       - name: Run geometry tests
         run: cargo +stable test --manifest-path compositor/goll-window-chrome/Cargo.toml --all-targets
