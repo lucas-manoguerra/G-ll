@@ -30,20 +30,20 @@ fn title_is_centered_on_the_complete_frame() {
 }
 
 #[test]
-fn controls_are_separate_and_drag_starts_after_them() {
+fn controls_are_separate_and_take_priority_over_drag() {
     let g = geometry(800.0, 600.0, WindowState::Normal);
     let controls = g.control_rects.map(Option::unwrap);
     for pair in controls.windows(2) {
         assert!(pair[0].x + pair[0].width <= pair[1].x);
     }
     let drag = g.drag_rect.unwrap();
-    assert!(drag.x >= controls[2].x + controls[2].width);
+    assert!(drag.contains(Point { x: controls[0].x + 2.0, y: controls[0].y + 2.0 }));
     assert_eq!(
         g.hit_test(Point { x: controls[0].x + 2.0, y: controls[0].y + 2.0 }),
         HitTarget::Control(WindowControl::Close)
     );
     assert_eq!(
-        g.hit_test(Point { x: drag.x + 2.0, y: drag.y + 2.0 }),
+        g.hit_test(Point { x: controls[2].x + controls[2].width + 12.0, y: drag.y + 2.0 }),
         HitTarget::Drag
     );
 }
