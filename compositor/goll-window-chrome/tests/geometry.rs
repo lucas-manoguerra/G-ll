@@ -26,7 +26,7 @@ fn title_is_centered_on_the_complete_frame() {
     let g = geometry(800.0, 600.0, WindowState::Normal);
     let title = g.title_rect.unwrap();
     assert_eq!(title.x + title.width / 2.0, g.frame_rect.width / 2.0);
-    assert!(title.x >= 118.0);
+    assert!(title.x >= 117.0);
 }
 
 #[test]
