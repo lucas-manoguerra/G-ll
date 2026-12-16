@@ -132,3 +132,22 @@ the output scale, then compose it with compositor-owned background and control
 render elements. This still needs a focused implementation and tests for
 font availability, UTF-8 titles, long-title ellipsizing, HiDPI cache invalidation,
 and damage updates when the title or active state changes.
+
+
+## Geometry adapter API implemented
+
+The pure Rust crate now exposes the first tile/client adapter operations:
+
+- `frame_size_for_client()` adds the SSD extents to a client surface size.
+- `client_size_for_frame()` reverses that conversion for niri size requests.
+- `client_offset()` returns the client origin inside the frame.
+
+The conversion rules are state-aware: normal and maximized windows reserve
+horizontal borders and the titlebar vertically; fullscreen maps frame and
+client sizes one-to-one. The reverse conversion validates that the resulting
+client dimensions remain positive and satisfy the titlebar control layout.
+
+These are pure model APIs with unit/integration tests. They are not yet called
+from niri's `Tile`; the compositor-side integration remains a subsequent
+patch and must update tile sizing, configure requests, min/max constraints,
+animations and IPC together.
