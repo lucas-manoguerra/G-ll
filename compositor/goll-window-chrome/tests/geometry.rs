@@ -337,3 +337,50 @@ fn fullscreen_constraints_do_not_add_ssd_extents() {
 
     assert_eq!(frame, client);
 }
+
+
+#[test]
+fn maximum_constraints_preserve_unbounded_axes_independently() {
+    let client = SizeConstraints {
+        min: Size::new(80.0, 40.0),
+        max: Some(Size::new(0.0, 720.0)),
+    };
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap();
+    assert_eq!(frame.min, Size::new(82.0, 82.0));
+    assert_eq!(frame.max, Some(Size::new(0.0, 762.0)));
+    assert_eq!(WindowChromeGeometry::client_constraints_for_frame(
+        frame, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap(), client);
+}
+
+#[test]
+fn maximum_constraints_preserve_negative_unbounded_axis_sentinel() {
+    let client = SizeConstraints {
+        min: Size::new(80.0, 40.0),
+        max: Some(Size::new(-1.0, 720.0)),
+    };
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap();
+    assert_eq!(frame.max, Some(Size::new(-1.0, 762.0)));
+    assert_eq!(WindowChromeGeometry::client_constraints_for_frame(
+        frame, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap(), client);
+}
+
+#[test]
+fn size_constraint_conversion_does_not_impose_titlebar_hitbox_minimums() {
+    let client = SizeConstraints {
+        min: Size::new(80.0, 40.0),
+        max: None,
+    };
+    let frame = WindowChromeGeometry::frame_constraints_for_client(
+        client, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap();
+    assert_eq!(frame.min, Size::new(82.0, 82.0));
+    assert_eq!(WindowChromeGeometry::client_constraints_for_frame(
+        frame, WindowChromeMetrics::default(), WindowState::Normal,
+    ).unwrap(), client);
+}
