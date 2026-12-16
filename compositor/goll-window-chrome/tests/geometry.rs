@@ -153,6 +153,68 @@ fn rejects_physical_coordinate_and_extent_overflow() {
     );
 }
 
+#[test]
+fn tile_and_client_sizes_round_trip_for_normal_and_maximized_windows() {
+    let metrics = WindowChromeMetrics::default();
+    let client = Size::new(800.0, 600.0);
+
+    for state in [WindowState::Normal, WindowState::Maximized] {
+        let frame = WindowChromeGeometry::frame_size_for_client(client, metrics, state).unwrap();
+        assert_eq!(frame, Size::new(802.0, 642.0));
+        let restored = WindowChromeGeometry::client_size_for_frame(frame, metrics, state).unwrap();
+        assert_eq!(restored, client);
+    }
+}
+
+#[test]
+fn fullscreen_tile_size_is_identical_to_client_size() {
+    let client = Size::new(1920.0, 1080.0);
+    let frame = WindowChromeGeometry::frame_size_for_client(
+        client,
+        WindowChromeMetrics::default(),
+        WindowState::Fullscreen,
+    )
+    .unwrap();
+
+    assert_eq!(frame, client);
+    assert_eq!(
+        WindowChromeGeometry::client_size_for_frame(
+            frame,
+            WindowChromeMetrics::default(),
+            WindowState::Fullscreen,
+        )
+        .unwrap(),
+        client
+    );
+}
+
+#[test]
+fn client_offset_reserves_titlebar_without_changing_surface_size() {
+    let client_size = Size::new(800.0, 600.0);
+    let geometry = WindowChromeGeometry::calculate(
+        client_size,
+        WindowChromeMetrics::default(),
+        WindowState::Normal,
+    )
+    .unwrap();
+
+    assert_eq!(geometry.client_offset(), Point { x: 1.0, y: 41.0 });
+    assert_eq!(geometry.client_rect.width, client_size.width);
+    assert_eq!(geometry.client_rect.height, client_size.height);
+}
+
+#[test]
+fn rejects_frame_sizes_that_cannot_contain_client_and_chrome() {
+    assert_eq!(
+        WindowChromeGeometry::client_size_for_frame(
+            Size::new(100.0, 20.0),
+            WindowChromeMetrics::default(),
+            WindowState::Normal,
+        ),
+        Err(GeometryError::InvalidClientSize)
+    );
+}
+
 
 #[test]
 fn tile_and_client_sizes_round_trip_for_normal_and_maximized_windows() {
