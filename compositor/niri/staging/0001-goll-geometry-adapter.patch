@@ -26,7 +26,7 @@ index fa7164e9..e6cdd0f8 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -51,6 +51,7 @@ readme = "README.md"
- keywords = ["wayland", "tiling", "smithay", "wm"]
+ keywords = ["wayland", "compositor", "tiling", "smithay", "wm"]
  
  [dependencies]
 +goll-window-chrome = { path = "goll-window-chrome" }
